@@ -339,13 +339,21 @@ class MousePlayer_WC_Settings {
 		);
 		$cls = 'mouseplayer-wc-payload' . ( empty( $s['send_value'] ) ? '' : ' send-value' ) . ( empty( $s['send_context'] ) ? '' : ' send-context' );
 		echo '<div class="' . esc_attr( $cls ) . '" id="mouseplayer-wc-payload"><p class="mouseplayer-wc-payload-title">' . esc_html__( 'Example: a product page view', 'mouseplayer-for-woocommerce' ) . '</p><div class="mouseplayer-wc-code">';
-		foreach ( $lines as $line ) {
+		$count = count( $lines );
+		$need  = '';
+		foreach ( $lines as $n => $line ) {
 			if ( '{' === $line[2] ) {
 				$label = 'view_item' === $line[1] ? 'trackEvent( "view_item", {' : 'setContext( {';
-				echo '<div class="mouseplayer-wc-code-head" data-need="' . esc_attr( $line[0] ) . '">' . esc_html( $label ) . '</div>';
+				$need  = $line[0];
+				echo '<div class="mouseplayer-wc-code-head" data-need="' . esc_attr( $need ) . '">' . esc_html( $label ) . '</div>';
 				continue;
 			}
-			echo '<div class="mouseplayer-wc-code-line" data-need="' . esc_attr( $line[0] ) . '"><span class="mouseplayer-wc-code-key">' . esc_html( $line[1] ) . '</span>: <span class="mouseplayer-wc-code-val">' . esc_html( $line[2] ) . '</span></div>';
+			// A comma after every property but the last of its call, then the call is closed: valid JavaScript.
+			$last = $n + 1 >= $count || '{' === $lines[ $n + 1 ][2];
+			echo '<div class="mouseplayer-wc-code-line" data-need="' . esc_attr( $line[0] ) . '"><span class="mouseplayer-wc-code-key">' . esc_html( $line[1] ) . '</span>: <span class="mouseplayer-wc-code-val">' . esc_html( $line[2] ) . '</span>' . ( $last ? '' : ',' ) . '</div>';
+			if ( $last ) {
+				echo '<div class="mouseplayer-wc-code-head mouseplayer-wc-code-end" data-need="' . esc_attr( $need ) . '">} );</div>';
+			}
 		}
 		echo '</div><p class="mouseplayer-wc-payload-legend"><span class="mouseplayer-wc-legend-on">' . esc_html__( 'sent', 'mouseplayer-for-woocommerce' ) . '</span> <span class="mouseplayer-wc-legend-off">' . esc_html__( 'not sent with the current settings', 'mouseplayer-for-woocommerce' ) . '</span></p></div>';
 	}
@@ -374,7 +382,7 @@ class MousePlayer_WC_Settings {
 		/* translators: 1: number of funnel steps switched on, 2: number of funnel steps. */
 		echo '<p class="mouseplayer-wc-funnel-summary" id="mouseplayer-wc-funnel-summary" aria-live="polite" data-text="' . esc_attr__( '%1$d of %2$d funnel steps are sent.', 'mouseplayer-for-woocommerce' ) . '">' . esc_html( sprintf( __( '%1$d of %2$d funnel steps are sent.', 'mouseplayer-for-woocommerce' ), $on, count( $steps ) ) ) . '</p>';
 		$labels = $this->event_labels();
-		echo '<ol class="mouseplayer-wc-funnel" aria-label="' . esc_attr__( 'Funnel steps - a click switches the step', 'mouseplayer-for-woocommerce' ) . '">';
+		echo '<ol class="mouseplayer-wc-funnel" aria-label="' . esc_attr__( 'Funnel steps – a click switches the step', 'mouseplayer-for-woocommerce' ) . '">';
 		$i = 0;
 		foreach ( $steps as $key => $step ) {
 			++$i;
@@ -735,7 +743,7 @@ class MousePlayer_WC_Settings {
 				<span class="mouseplayer-wc-version"><?php echo esc_html( MOUSEPLAYER_WC_VERSION ); ?></span>
 			</div>
 			<hr class="wp-header-end">
-			<p class="mouseplayer-wc-lead"><?php esc_html_e( 'Session replay, heatmaps and the ecommerce funnel for this shop. MousePlayer is an external service. When tracking is switched on, every shop page loads the MousePlayer script from mouseplayer.com - with the blocking consent option only after consent, otherwise with the page, which transmits the IP address and browser information of the visitor. Recordings and shop events are sent only after the visitor has consented.', 'mouseplayer-for-woocommerce' ); ?>
+			<p class="mouseplayer-wc-lead"><?php esc_html_e( 'Session replay, heatmaps and the ecommerce funnel for this shop. MousePlayer is an external service. When tracking is switched on, every shop page loads the MousePlayer script from mouseplayer.com – with the blocking consent option only after consent, otherwise with the page, which transmits the IP address and browser information of the visitor. Recordings and shop events are sent only after the visitor has consented.', 'mouseplayer-for-woocommerce' ); ?>
 				<a href="<?php echo esc_url( mouseplayer_wc_site_url( '/en/company/privacy-policy' ) ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'Privacy policy', 'mouseplayer-for-woocommerce' ); ?></a> &middot;
 				<a href="<?php echo esc_url( mouseplayer_wc_site_url( '/en/company/terms-of-service' ) ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'Terms of service', 'mouseplayer-for-woocommerce' ); ?></a>
 			</p>
@@ -757,7 +765,12 @@ class MousePlayer_WC_Settings {
 						if ( __( 'Your visits', 'mouseplayer-for-woocommerce' ) === $row[1] ) {
 							continue;
 						}
-						$this->tile( $row[0], $row[1], $this->tile_word( $row[0] ) );
+						$status = $row[0];
+						if ( __( 'Connection', 'mouseplayer-for-woocommerce' ) === $row[1] ) {
+							// The tile shows the worse of the saved setup and the last connection check.
+							$status = $this->worse_status( $status, $check );
+						}
+						$this->tile( $status, $row[1], $this->tile_word( $status ) );
 					}
 					/* translators: 1: number of funnel steps switched on, 2: number of funnel steps. */
 					$this->tile( 6 === $events ? 'ok' : ( $events ? 'warning' : 'error' ), __( 'Shop events', 'mouseplayer-for-woocommerce' ), sprintf( __( '%1$d of %2$d', 'mouseplayer-for-woocommerce' ), $events, 6 ) );
@@ -851,6 +864,34 @@ class MousePlayer_WC_Settings {
 		$status = isset( $icons[ $status ] ) ? $status : 'info';
 		echo '<div class="mouseplayer-wc-tile mouseplayer-wc-tile-' . esc_attr( $status ) . '"><span class="dashicons dashicons-' . esc_attr( $icons[ $status ] ) . '" aria-hidden="true"></span>';
 		echo '<span class="mouseplayer-wc-tile-label">' . esc_html( $label ) . '</span><strong>' . esc_html( $value ) . '</strong></div>';
+	}
+
+	/**
+	 * The worse of a status and the results of the last connection check.
+	 * Saving the settings deletes the check, so a stored check always
+	 * belongs to the current setup.
+	 *
+	 * @param string      $status ok, warning, error or info.
+	 * @param array|false $check  Stored connection check.
+	 * @return string
+	 */
+	private function worse_status( $status, $check ) {
+		$rank = array(
+			'info'    => 0,
+			'ok'      => 0,
+			'warning' => 1,
+			'error'   => 2,
+		);
+		if ( ! is_array( $check ) || empty( $check['rows'] ) ) {
+			return $status;
+		}
+		foreach ( (array) $check['rows'] as $row ) {
+			$found = is_array( $row ) && isset( $row['status'] ) ? (string) $row['status'] : '';
+			if ( isset( $rank[ $found ], $rank[ $status ] ) && $rank[ $found ] > $rank[ $status ] ) {
+				$status = $found;
+			}
+		}
+		return $status;
 	}
 
 	/**

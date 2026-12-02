@@ -4,7 +4,7 @@ Tags: woocommerce, session replay, heatmaps, conversion funnel, analytics
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.2.0
+Stable tag: 1.2.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -100,6 +100,12 @@ Use the filter `mouseplayer_wc_is_active`, for example `add_filter( 'mouseplayer
 
 == Changelog ==
 
+= 1.2.1 =
+* The Connection tile shows the result of the last connection check when that check found a problem, instead of "OK" next to a red check.
+* The example of the data sent with events is valid JavaScript: commas between the keys and closed calls.
+* Checkbox labels that wrap continue under the first line of the label, not under the checkbox.
+* Typography: en dash instead of a hyphen in the page introduction and the funnel label. No change to what is sent.
+
 = 1.2.0 =
 * Consent: a time line per consent option shows when the MousePlayer script loads (and with it the IP address and browser information) and when recording starts.
 * Privacy: a preview of what a recording shows of the checkout and the cart follows the masking options, including typing that is not recorded.
@@ -134,6 +140,9 @@ Use the filter `mouseplayer_wc_is_active`, for example `add_filter( 'mouseplayer
 * Excluded roles, status box, connection check with optional API key, domain verification, privacy policy text and privacy link shortcode.
 
 == Upgrade Notice ==
+
+= 1.2.1 =
+The Connection tile follows the last connection check, a valid event example and tidier checkbox labels. No change to what is sent.
 
 = 1.2.0 =
 Consent time line, masking preview, event example and account counts per role. No change to what is sent.
