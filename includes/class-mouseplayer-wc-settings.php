@@ -77,14 +77,14 @@ class MousePlayer_WC_Settings {
 			array(
 				'id'      => 'mouseplayer-wc-start',
 				'title'   => __( 'Getting started', 'mouseplayer-for-woocommerce' ),
-				'content' => '<p>' . esc_html__( '1. Create a project for this shop in MousePlayer and copy its Channel ID (Project > Code). 2. Paste it here and choose how your consent tool works. 3. Switch tracking on and save. 4. Open the shop in a private window, accept the consent banner and click around. The session appears in MousePlayer within a few seconds.', 'mouseplayer-for-woocommerce' ) . '</p>',
+				'content' => '<p>' . esc_html__( '1. Create a project for this shop in MousePlayer and copy its Channel ID (Project > Code). 2. Paste it here and choose how your consent tool works. 3. Switch tracking on and save. 4. Open the shop in a private window, accept the consent banner and click around. The session then appears in your MousePlayer project.', 'mouseplayer-for-woocommerce' ) . '</p>',
 			)
 		);
 		$screen->add_help_tab(
 			array(
 				'id'      => 'mouseplayer-wc-consent',
 				'title'   => __( 'Consent', 'mouseplayer-for-woocommerce' ),
-				'content' => '<p>' . esc_html__( 'The MousePlayer script, loaded from mouseplayer.com, records nothing without a positive consent signal; if no signal arrives, nothing is recorded. Loading the script itself transmits the IP address and browser information of the visitor to MousePlayer. The safest setup is therefore to let your consent tool block the snippet until the visitor agrees. Automatic detection reads the decision from Consented.eu, Usercentrics, Cookiebot, OneTrust, consentmanager, Borlabs Cookie and Complianz. With your own banner, call MousePlayer.setConsent(true) or setConsent(false). The MousePlayer script treats a Global Privacy Control signal of the browser as no consent.', 'mouseplayer-for-woocommerce' ) . '</p>',
+				'content' => '<p>' . esc_html__( 'The MousePlayer script, loaded from mouseplayer.com, waits for a positive consent signal before it starts recording. Loading the script itself transmits the IP address and browser information of the visitor to MousePlayer. The safest setup is therefore to let your consent tool block the snippet until the visitor agrees. Automatic detection reads the decision from Consented.eu, Usercentrics, Cookiebot, OneTrust, consentmanager, Borlabs Cookie and Complianz. With your own banner, call MousePlayer.setConsent(true) or setConsent(false). The MousePlayer script treats a Global Privacy Control signal of the browser as no consent.', 'mouseplayer-for-woocommerce' ) . '</p>',
 			)
 		);
 		$screen->add_help_tab(
@@ -160,8 +160,8 @@ class MousePlayer_WC_Settings {
 	public function section_intro( $section ) {
 		$texts = array(
 			'mouseplayer_wc_connection' => __( 'The Channel ID connects this shop with your MousePlayer project. No visitor data is sent to MousePlayer until tracking is switched on; before that, only a click on Check connection contacts MousePlayer.', 'mouseplayer-for-woocommerce' ),
-			'mouseplayer_wc_consent'    => __( 'Session replay needs the consent of your visitors. The MousePlayer script records nothing until it receives a positive consent signal.', 'mouseplayer-for-woocommerce' ),
-			'mouseplayer_wc_privacy'    => __( 'MousePlayer never records what is typed into password and payment fields. Card fields of most payment services run in their own frames and are not part of the recording.', 'mouseplayer-for-woocommerce' ),
+			'mouseplayer_wc_consent'    => __( 'Session replay needs the consent of your visitors. The MousePlayer script waits for a positive consent signal before it starts recording.', 'mouseplayer-for-woocommerce' ),
+			'mouseplayer_wc_privacy'    => __( 'MousePlayer replaces what is typed into password and payment fields with asterisks before it is sent. Card fields of payment services such as Stripe or PayPal usually run in their own frames and are not part of the recording.', 'mouseplayer-for-woocommerce' ),
 			'mouseplayer_wc_events'     => __( 'The six steps of the Standard Ecommerce Funnel in MousePlayer. They are only sent together with a recording, that is after consent.', 'mouseplayer-for-woocommerce' ),
 			'mouseplayer_wc_verify'     => __( 'Only needed if MousePlayer asks you to prove that you own this domain. The plugin then adds the verification meta element to the home page.', 'mouseplayer-for-woocommerce' ),
 		);
@@ -519,6 +519,23 @@ class MousePlayer_WC_Settings {
 	}
 
 	/**
+	 * Add a settings notice once. On the very first save the option does not exist yet, and WordPress runs the
+	 * sanitize callback twice (update_option, then add_option), which would show every notice twice.
+	 *
+	 * @param string $code    Notice code.
+	 * @param string $message Notice text.
+	 * @param string $type    error or warning.
+	 */
+	private static function settings_error( $code, $message, $type = 'error' ) {
+		foreach ( get_settings_errors( MOUSEPLAYER_WC_OPTION ) as $known ) {
+			if ( isset( $known['code'] ) && $code === $known['code'] ) {
+				return;
+			}
+		}
+		add_settings_error( MOUSEPLAYER_WC_OPTION, $code, $message, $type );
+	}
+
+	/**
 	 * Validate everything that comes in.
 	 *
 	 * @param mixed $input Raw form data.
@@ -535,7 +552,7 @@ class MousePlayer_WC_Settings {
 		if ( '' === $channel || preg_match( '/^[A-Za-z0-9_-]{4,64}$/', $channel ) ) {
 			$out['channel_id'] = $channel;
 		} else {
-			add_settings_error( MOUSEPLAYER_WC_OPTION, 'channel', __( 'The Channel ID may only contain letters, digits, hyphens and underscores. The previous value was kept.', 'mouseplayer-for-woocommerce' ) );
+			self::settings_error( 'channel', __( 'The Channel ID may only contain letters, digits, hyphens and underscores. The previous value was kept.', 'mouseplayer-for-woocommerce' ) );
 		}
 
 		$host = isset( $input['host'] ) ? strtolower( trim( sanitize_text_field( (string) $input['host'] ) ) ) : '';
@@ -546,7 +563,7 @@ class MousePlayer_WC_Settings {
 		} elseif ( MousePlayer_WC_Connection::is_allowed_host( $host ) ) {
 			$out['host'] = $host;
 		} else {
-			add_settings_error( MOUSEPLAYER_WC_OPTION, 'host', __( 'The tracking host must be mouseplayer.com or one of its subdomains. The previous value was kept.', 'mouseplayer-for-woocommerce' ) );
+			self::settings_error( 'host', __( 'The tracking host must be mouseplayer.com or one of its subdomains. The previous value was kept.', 'mouseplayer-for-woocommerce' ) );
 		}
 
 		// The API key lives in its own option that is not autoloaded (MOUSEPLAYER_WC_KEY_OPTION).
@@ -557,7 +574,7 @@ class MousePlayer_WC_Settings {
 			if ( preg_match( '/^mp_[a-z]{2,4}_[A-Za-z0-9]{16,128}$/', $key ) ) {
 				update_option( MOUSEPLAYER_WC_KEY_OPTION, $key, false );
 			} else {
-				add_settings_error( MOUSEPLAYER_WC_OPTION, 'api_key', __( 'This does not look like a MousePlayer API key (it starts with mp_ro_ or mp_rw_). The key was not saved.', 'mouseplayer-for-woocommerce' ) );
+				self::settings_error( 'api_key', __( 'This does not look like a MousePlayer API key (it starts with mp_ro_ or mp_rw_). The key was not saved.', 'mouseplayer-for-woocommerce' ) );
 			}
 		}
 
@@ -566,7 +583,7 @@ class MousePlayer_WC_Settings {
 		$cmp                 = isset( $input['consent_cmp'] ) ? sanitize_key( $input['consent_cmp'] ) : '';
 		$out['consent_cmp']  = array_key_exists( $cmp, mouseplayer_wc_cmps() ) ? $cmp : '';
 		if ( 'cmp_block' === $out['consent_mode'] && '' === $out['consent_cmp'] ) {
-			add_settings_error( MOUSEPLAYER_WC_OPTION, 'cmp', __( 'Choose the consent tool that blocks the snippet. Until then the snippet is printed without blocking attributes and waits for a consent signal.', 'mouseplayer-for-woocommerce' ), 'warning' );
+			self::settings_error( 'cmp', __( 'Choose the consent tool that blocks the snippet. Until then the snippet is printed without blocking attributes and waits for a consent signal.', 'mouseplayer-for-woocommerce' ), 'warning' );
 		}
 
 		$roles                = isset( $input['exclude_roles'] ) && is_array( $input['exclude_roles'] ) ? array_map( 'sanitize_key', $input['exclude_roles'] ) : array();
@@ -581,11 +598,11 @@ class MousePlayer_WC_Settings {
 		if ( '' === $token || preg_match( '/^mp-verify-[a-f0-9]{32}$/', $token ) ) {
 			$out['verify_token'] = $token;
 		} else {
-			add_settings_error( MOUSEPLAYER_WC_OPTION, 'verify', __( 'The verification token looks like mp-verify- followed by 32 characters. The previous value was kept.', 'mouseplayer-for-woocommerce' ) );
+			self::settings_error( 'verify', __( 'The verification token looks like mp-verify- followed by 32 characters. The previous value was kept.', 'mouseplayer-for-woocommerce' ) );
 		}
 
 		if ( ! empty( $out['enabled'] ) && '' === $out['channel_id'] ) {
-			add_settings_error( MOUSEPLAYER_WC_OPTION, 'nochannel', __( 'Tracking is switched on, but without a Channel ID nothing is recorded.', 'mouseplayer-for-woocommerce' ), 'warning' );
+			self::settings_error( 'nochannel', __( 'Tracking is switched on, but without a Channel ID nothing is recorded.', 'mouseplayer-for-woocommerce' ), 'warning' );
 		}
 
 		// A changed setup makes the last connection check meaningless.

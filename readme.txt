@@ -2,9 +2,9 @@
 Contributors: lwitsolutions
 Tags: woocommerce, session replay, heatmaps, conversion funnel, analytics
 Requires at least: 6.5
-Tested up to: 7.2
+Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.2.1
+Stable tag: 1.2.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -17,9 +17,9 @@ Session replay and heatmaps for WooCommerce, with consent handling, masked check
 **What the plugin does**
 
 * **Adds the MousePlayer snippet** to every page of the shop once you enter the Channel ID of your MousePlayer project and switch tracking on.
-* **Waits for consent.** The MousePlayer script, loaded from mouseplayer.com, records nothing until it receives a positive consent signal, and the plugin hands shop events to it only after that. Choose how the signal comes: your consent tool blocks the snippet until the visitor agrees (Consented.eu, Usercentrics, Cookiebot, OneTrust, consentmanager, Borlabs Cookie, Complianz), the WP Consent API, or automatic detection and your own banner. The MousePlayer script treats a Global Privacy Control signal of the browser as no consent.
-* **Masks checkout, order confirmation, order tracking and My Account.** The content of these pages is replaced by asterisks in the browser before anything is sent: names, addresses, email addresses and order details stay in the shop. Optionally the cart page as well. Works with the classic shortcodes and with the cart, checkout and order confirmation blocks.
-* **Keeps typing out of the recording.** Typing in checkout, address and account fields (classic and block checkout, login, registration, account details, addresses, order tracking) is not recorded at all. Independently of this plugin, MousePlayer never records what is typed into password or payment fields, and the card fields of most payment services run in their own frames.
+* **Waits for consent.** The MousePlayer script, loaded from mouseplayer.com, waits for a positive consent signal before it starts recording, and the plugin hands shop events to it only after that. Choose how the signal comes: your consent tool blocks the snippet until the visitor agrees (Consented.eu, Usercentrics, Cookiebot, OneTrust, consentmanager, Borlabs Cookie, Complianz), the WP Consent API, or automatic detection and your own banner. The MousePlayer script treats a Global Privacy Control signal of the browser as no consent (see the MousePlayer privacy policy).
+* **Masks checkout, order confirmation, order tracking and My Account.** The content of these pages is replaced by asterisks in the browser before the recording is sent, so names, addresses and email addresses shown there are not part of the recording. Shop events such as `purchase` are sent separately, see External services. Optionally the cart page as well. Works with the classic shortcodes and with the cart, checkout and order confirmation blocks.
+* **Keeps typing out of the recording.** Typing in checkout, address and account fields (classic and block checkout, login, registration, account details, addresses, order tracking) is not recorded at all. Independently of this plugin, the MousePlayer script replaces what is typed into password and payment fields with asterisks before it is sent (see the MousePlayer privacy policy), and card fields of payment services such as Stripe or PayPal usually run in their own frames.
 * **Sends the six ecommerce events** that make up the Standard Ecommerce Funnel in MousePlayer: `view_item_list`, `select_item`, `view_item`, `add_to_cart`, `begin_checkout` and `purchase`, with prices, order value and currency if you want. `add_to_cart` works on product pages, with AJAX buttons and with the product blocks. `purchase` is sent once per order, only for orders that were not cancelled or failed.
 * **Sends the page context** (page type, product ID, category, stock status, cart size; with prices switched on also product price, cart value and currency), which MousePlayer uses to describe sessions.
 * **Excludes your team.** Logged-in users with the roles you choose (by default administrators and shop managers) are never recorded.
@@ -27,7 +27,7 @@ Session replay and heatmaps for WooCommerce, with consent handling, masked check
 * **Helps with the domain verification** of MousePlayer by adding the verification meta element to the home page.
 * **Helps with your privacy policy**: a suggested text in Settings > Privacy > Policy guide, and the shortcode `[mouseplayer_privacy_link]`, which links visitors to the MousePlayer page that shows the data recorded about their browser.
 
-You need a MousePlayer account (a free plan is available) and a project for the domain of your shop.
+You need a MousePlayer account and a project for the domain of your shop. A free plan is available; the optional API key for the connection check needs a paid Business or Enterprise plan. Plans are listed on https://www.mouseplayer.com/.
 
 == External services ==
 
@@ -39,6 +39,7 @@ This plugin connects your shop to **MousePlayer**, a session replay and analytic
 * When tracking is on, every front-end page of the shop loads the MousePlayer script from `https://www.mouseplayer.com/mp.js` (or the MousePlayer host you entered), unless the visitor is a logged-in user with an excluded role. Loading the script transmits the visitor's IP address and browser information to MousePlayer. If you choose the blocking option, the browser loads the script only after the visitor has agreed in your consent tool; with the WP Consent API and with automatic detection the script loads with the page and waits for a consent signal before it records.
 * After the visitor has consented, the script sends the recording to MousePlayer: page addresses, the content of the pages as the visitor sees them (masked areas replaced by asterisks), clicks, taps, scrolling, mouse movements, window size, browser and device characteristics, the referrer, and a random visitor ID stored in the browser's local storage. Depending on your settings the plugin hands it the shop events with product IDs, SKUs, variation IDs, product names, the name of the product list or category, quantities and numbers of items, prices, order number, order value and currency, the page context (with prices switched on including product price, cart value and currency), and a pseudonymous customer ID for logged-in customers (derived from the user ID and a secret key of your site, never the email address). Once events have been handed over, the plugin keeps their IDs in the browser's session storage (key `mouseplayer_wc_sent`, until the tab is closed) so that none is sent twice.
 * When you click "Check connection" on the settings page, your server sends a HEAD request to `https://www.mouseplayer.com/mp.js` (or the MousePlayer host you entered) to see whether the script is reachable. If you saved an API key, it also calls the MousePlayer REST API (`/api/v1/projects` and `/api/v1/projects/<channel ID>/sessions`) with that key and your Channel ID. Like every request WordPress makes, these carry your site address in the user agent. No visitor data is sent by this check.
+* mp.js is the recording runtime of the MousePlayer service and talks to the MousePlayer servers, so it is loaded from the MousePlayer host and not shipped with the plugin. The settings page, the event bridge and the privacy link script are files of the plugin; no other code, stylesheet or font is loaded from outside. With the blocking option the plugin prints a small inline snippet that adds mp.js, because consent tools can only release blocked inline elements.
 * The shortcode `[mouseplayer_privacy_link]` links to `https://www.mouseplayer.com/my-data`; the visitor's browser opens it only when the visitor clicks the link.
 
 Terms of service: https://www.mouseplayer.com/en/company/terms-of-service
@@ -50,9 +51,19 @@ You are responsible for a legal basis for this processing (usually the visitor's
 
 1. Install and activate the plugin. WooCommerce must be active.
 2. In MousePlayer, create a project for the domain of your shop and copy its Channel ID (Project > Code).
-3. Go to WooCommerce > MousePlayer, paste the Channel ID and choose how consent is given.
+3. Go to WooCommerce > MousePlayer, paste the Channel ID and choose how consent is given. With the default "Automatic detection or my own banner" and no supported consent tool, nothing is recorded until your own banner calls `MousePlayer.setConsent(true)` (see the FAQ).
 4. Tick "Record sessions on this shop" and save.
-5. Open the shop in a private window, accept the consent banner and click around. The session appears in MousePlayer within a few seconds.
+5. Open the shop in a private window, accept the consent banner and click around. The session then appears in your MousePlayer project.
+
+= How to use =
+
+* WooCommerce > MousePlayer starts with a section menu and the Status card: tiles for connection, consent, privacy and shop events, a list of what is set up, and the "Check connection" button. Below, each settings section is a card; "Save Changes" saves all of them.
+* Connection: "Record sessions on this shop" switches tracking on, "Channel ID" connects the project. "API key (optional)" takes a read-only key (mp_ro_…) of a Business or Enterprise plan. Then "Check connection" tests whether the MousePlayer script is reachable and, with a key, confirms the project, its domain and the latest recording.
+* Consent: choose "How consent is given"; with the blocking option also pick the "Consent tool". The time line under the options shows when the script loads and when recording starts.
+* Privacy: "Do not record" lists the roles that are never recorded, "Masking" switches the masked pages and the recording of typing, "Customer accounts" links recordings of logged-in customers with a pseudonym.
+* Shop events: "Events" switches the six funnel events, "Data sent with events" decides whether prices and the page context are sent.
+* Domain verification: paste the "Verification token" only if MousePlayer asks you to verify the domain.
+* For your privacy policy, see Settings > Privacy > Policy guide and the shortcode `[mouseplayer_privacy_link]`.
 
 == Frequently Asked Questions ==
 
@@ -70,7 +81,7 @@ Blocking until consent is prepared for Consented.eu, Usercentrics, Cookiebot, On
 
 = Are payment details or passwords recorded? =
 
-No. MousePlayer never records what is typed into password or payment fields; such input is replaced by asterisks before it is sent. Card fields of payment services such as Stripe or PayPal usually run in frames of the payment service and are not part of the recording. With the default settings the checkout and account pages are masked and typing in shop forms is not recorded at all.
+The MousePlayer script replaces what is typed into password and payment fields with asterisks before it is sent. Card fields of payment services such as Stripe or PayPal usually run in frames of the payment service and are not part of the recording. With the default settings the checkout and account pages are masked and typing in shop forms is not recorded at all.
 
 = Can I mask other parts of the shop? =
 
@@ -78,7 +89,7 @@ Yes. Add the attribute `data-mp-mask` to any element to replace its content with
 
 = Will reloading the order confirmation page count the order twice? =
 
-No. Each order is marked when its confirmation page is shown for the first time, and a reload does not send the purchase again. If the visitor has not consented on that first view, the purchase is not sent at all. Failed, cancelled and unpaid pending orders are not reported; the filter `mouseplayer_wc_purchase_statuses` changes the list.
+No. Each order is marked when its confirmation page is shown for the first time, and a reload does not send the purchase again. If the visitor has not consented on that first view, the purchase is not sent at all. Failed, cancelled and unpaid pending orders are not reported. Orders on hold (for example bank transfer) count as purchases. The filter `mouseplayer_wc_purchase_statuses` changes the list.
 
 = Does it work with page caching? =
 
@@ -99,6 +110,11 @@ Use the filter `mouseplayer_wc_is_active`, for example `add_filter( 'mouseplayer
 3. Shop events and domain verification.
 
 == Changelog ==
+
+= 1.2.2 =
+* Notices of the settings page no longer appear twice on the very first save.
+* Texts about consent and payment fields describe what the MousePlayer script does instead of absolute promises.
+* Readme: a "How to use" section, the plans, on-hold orders and why mp.js is loaded from MousePlayer. No change to what is sent.
 
 = 1.2.1 =
 * The Connection tile shows the result of the last connection check when that check found a problem, instead of "OK" next to a red check.
@@ -140,6 +156,9 @@ Use the filter `mouseplayer_wc_is_active`, for example `add_filter( 'mouseplayer
 * Excluded roles, status box, connection check with optional API key, domain verification, privacy policy text and privacy link shortcode.
 
 == Upgrade Notice ==
+
+= 1.2.2 =
+Notices on the first save appear once; clearer texts. No change to what is sent.
 
 = 1.2.1 =
 The Connection tile follows the last connection check, a valid event example and tidier checkbox labels. No change to what is sent.
