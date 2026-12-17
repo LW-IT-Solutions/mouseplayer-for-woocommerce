@@ -1,0 +1,31 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "mouseplayer-for-woocommerce/masked",
+	"title": "Masked content",
+	"category": "design",
+	"icon": "hidden",
+	"description": "Everything inside this block appears as asterisks in MousePlayer recordings. Visitors see it normally.",
+	"keywords": [ "mask", "privacy", "session replay", "mouseplayer" ],
+	"textdomain": "mouseplayer-for-woocommerce",
+	"attributes": {
+		"ignoreTyping": {
+			"type": "boolean",
+			"default": false
+		}
+	},
+	"supports": {
+		"html": false,
+		"align": [ "wide", "full" ],
+		"color": {
+			"background": true,
+			"text": true
+		},
+		"spacing": {
+			"margin": true,
+			"padding": true
+		}
+	},
+	"editorScript": "mouseplayer-wc-blocks",
+	"editorStyle": "mouseplayer-wc-editor"
+}

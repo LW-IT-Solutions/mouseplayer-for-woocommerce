@@ -1,0 +1,39 @@
+/* MousePlayer for WooCommerce: dashboard widget. */
+.mouseplayer-wc-dash {
+	display: flex;
+	align-items: center;
+	gap: 16px;
+	--mp-ring: #00a32a;
+}
+
+.mouseplayer-wc-dash-warning { --mp-ring: #dba617; }
+.mouseplayer-wc-dash-error { --mp-ring: #d63638; }
+
+.mouseplayer-wc-dash-ring {
+	position: relative;
+	display: flex;
+	flex: 0 0 84px;
+	align-items: baseline;
+	justify-content: center;
+	height: 84px;
+	padding-top: 26px;
+	box-sizing: border-box;
+	border-radius: 50%;
+	background:
+		radial-gradient(closest-side, #fff 78%, transparent 79%),
+		conic-gradient(var(--mp-ring) calc(var(--mp-score, 0) * 1%), #ece9f5 0);
+}
+
+.mouseplayer-wc-dash-ring strong { font-size: 24px; line-height: 1; font-variant-numeric: tabular-nums; }
+.mouseplayer-wc-dash-ring span { color: #646970; font-size: 11px; }
+.mouseplayer-wc-dash-word { margin: 0 0 4px; font-weight: 600; font-size: 14px; }
+.mouseplayer-wc-dash-text ul { margin: 0; }
+.mouseplayer-wc-dash-text li { margin: 0 0 2px; color: #50575e; }
+.mouseplayer-wc-dash-next { margin: 6px 0 0; color: #1d2327; }
+.mouseplayer-wc-dash-links { margin: 12px 0 0; display: flex; align-items: center; gap: 12px; }
+.mouseplayer-wc-recordings { margin: 12px 0 0; padding-top: 10px; border-top: 1px solid #f0f0f1; }
+.mouseplayer-wc-rec-list { margin: 8px 0; padding: 0; list-style: none; }
+.mouseplayer-wc-rec-list li { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
+.mouseplayer-wc-rec-meta { flex: 1; }
+.mouseplayer-wc-rec-total { font-weight: 600; margin: 6px 0; }
+.mouseplayer-wc-rec-error { color: #d63638; }

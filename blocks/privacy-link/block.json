@@ -1,0 +1,32 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "mouseplayer-for-woocommerce/privacy-link",
+	"title": "MousePlayer privacy link",
+	"category": "widgets",
+	"icon": "shield",
+	"description": "A link to the MousePlayer page that shows visitors the data recorded about their browser. Same as the shortcode [mouseplayer_privacy_link]; for the privacy policy.",
+	"keywords": [ "privacy", "gdpr", "session replay", "mouseplayer" ],
+	"textdomain": "mouseplayer-for-woocommerce",
+	"attributes": {
+		"text": {
+			"type": "string",
+			"default": ""
+		}
+	},
+	"supports": {
+		"html": false,
+		"color": {
+			"text": true,
+			"link": true
+		},
+		"typography": {
+			"fontSize": true
+		},
+		"spacing": {
+			"margin": true
+		}
+	},
+	"editorScript": "mouseplayer-wc-blocks",
+	"editorStyle": "mouseplayer-wc-editor"
+}

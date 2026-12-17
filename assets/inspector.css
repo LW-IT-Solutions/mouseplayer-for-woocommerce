@@ -1,0 +1,125 @@
+/* MousePlayer for WooCommerce: shop inspector (only for administrators and shop managers). */
+.mpwc-insp-open {
+	position: fixed;
+	inset-block-end: 16px;
+	inset-inline-end: 16px;
+	z-index: 100000;
+	padding: 10px 16px 10px 34px;
+	border: 0;
+	border-radius: 999px;
+	background: #1d2327;
+	color: #fff;
+	font: 600 14px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+	box-shadow: 0 6px 24px rgba(0, 0, 0, .25);
+	cursor: pointer;
+}
+.mpwc-insp-open::before {
+	content: "";
+	position: absolute;
+	inset-inline-start: 14px;
+	inset-block-start: 50%;
+	width: 10px;
+	height: 10px;
+	margin-block-start: -5px;
+	border-radius: 50%;
+	background: #a7aaad;
+}
+.mpwc-insp-open.is-on::before { background: #4ade80; }
+.mpwc-insp-open.is-off::before { background: #f87171; }
+.mpwc-insp-open:focus-visible,
+.mpwc-insp button:focus-visible,
+.mpwc-insp a:focus-visible,
+.mpwc-insp input:focus-visible {
+	outline: 3px solid #7c3aed;
+	outline-offset: 2px;
+}
+.mpwc-insp {
+	position: fixed;
+	inset-block: 48px 72px;
+	inset-inline-end: 16px;
+	z-index: 100001;
+	display: flex;
+	flex-direction: column;
+	width: min(420px, calc(100vw - 32px));
+	border-radius: 14px;
+	background: #fff;
+	color: #1d2327;
+	font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+	box-shadow: 0 18px 60px rgba(0, 0, 0, .3);
+	overflow: hidden;
+}
+.mpwc-insp[hidden] { display: none; }
+.mpwc-insp-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 14px 18px;
+	background: linear-gradient(135deg, #4c1d95, #7c3aed);
+	color: #fff;
+}
+.mpwc-insp-head h2 { margin: 0; color: inherit; font-size: 16px; }
+.mpwc-insp-close {
+	border: 0;
+	background: transparent;
+	color: inherit;
+	font-size: 24px;
+	line-height: 1;
+	cursor: pointer;
+}
+.mpwc-insp-body { padding: 14px 18px; overflow-y: auto; }
+.mpwc-insp-verdict {
+	margin: 0 0 6px;
+	padding: 8px 12px;
+	border-radius: 8px;
+	font-weight: 600;
+}
+.mpwc-insp-verdict.is-on { background: #dcfce7; color: #14532d; }
+.mpwc-insp-verdict.is-off { background: #fee2e2; color: #7f1d1d; }
+.mpwc-insp-why { margin: 0 0 6px; }
+.mpwc-insp-note { margin: 0 0 6px; color: #50575e; font-size: 13px; }
+.mpwc-insp-sec { margin-block-start: 14px; }
+.mpwc-insp-sec h3 { margin: 0 0 6px; font-size: 13px; letter-spacing: .02em; text-transform: uppercase; color: #50575e; }
+.mpwc-insp-sec p { margin: 0; }
+.mpwc-insp-sec .is-on { color: #166534; }
+.mpwc-insp-sec .is-off { color: #991b1b; }
+.mpwc-insp-list, .mpwc-insp-roles { margin: 0; padding: 0; list-style: none; }
+.mpwc-insp-list li, .mpwc-insp-roles li { margin: 0 0 4px; word-break: break-word; }
+.mpwc-insp-roles { display: flex; flex-wrap: wrap; gap: 6px; }
+.mpwc-insp-roles li { padding: 2px 8px; border-radius: 999px; background: #f0f0f1; }
+.mpwc-insp code { padding: 1px 5px; border-radius: 4px; background: #ede9fe; color: #4c1d95; font-size: 12px; }
+.mpwc-insp-dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 0; }
+.mpwc-insp-dl dt { font-weight: 600; }
+.mpwc-insp-dl dd { margin: 0; word-break: break-word; }
+.mpwc-insp-toggle { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.mpwc-insp-foot {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	padding: 12px 18px;
+	border-block-start: 1px solid #e2e4e7;
+}
+.mpwc-insp-btn {
+	padding: 6px 12px;
+	border: 1px solid #7c3aed;
+	border-radius: 6px;
+	background: #fff;
+	color: #4c1d95;
+	font: inherit;
+	text-decoration: none;
+	cursor: pointer;
+}
+.mpwc-insp-status { color: #166534; }
+.mpwc-insp-mask-on { outline: 3px dashed #7c3aed !important; outline-offset: 2px; }
+.mpwc-insp-ignore-on { outline: 3px dashed #ea580c !important; outline-offset: 1px; }
+@media (forced-colors: active) {
+	.mpwc-insp, .mpwc-insp-open { border: 2px solid CanvasText; }
+	.mpwc-insp-mask-on, .mpwc-insp-ignore-on { outline-color: Highlight !important; }
+}
+@media (prefers-reduced-motion: no-preference) {
+	.mpwc-insp:not([hidden]) { animation: mpwc-insp-in .18s ease-out; }
+}
+@keyframes mpwc-insp-in {
+	from { opacity: 0; transform: translateY(8px); }
+	to { opacity: 1; transform: none; }
+}

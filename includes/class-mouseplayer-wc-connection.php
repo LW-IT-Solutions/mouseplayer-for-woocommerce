@@ -15,35 +15,18 @@ if ( ! defined( 'ABSPATH' ) ) {
 class MousePlayer_WC_Connection {
 
 	/**
-	 * Is the host a MousePlayer host (mouseplayer.com or a subdomain)?
-	 *
-	 * @param string $host Host name.
-	 * @return bool
+	 * Host of the MousePlayer service. Fixed: mp.js and the connection check always use this host.
 	 */
-	public static function is_allowed_host( $host ) {
-		$host = strtolower( (string) $host );
-		return 'mouseplayer.com' === $host || ( strlen( $host ) > 16 && '.mouseplayer.com' === substr( $host, -16 ) && (bool) preg_match( '/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$/', $host ) );
-	}
+	const HOST = 'www.mouseplayer.com';
 
 	/**
-	 * The MousePlayer host from the settings, or the default host if the saved value is not a MousePlayer host.
+	 * URL of the tracking script. The address is fixed: mp.js is the recording runtime of the MousePlayer service
+	 * and is always loaded from www.mouseplayer.com; there is no setting, constant or filter to change it.
 	 *
-	 * @param array $s Settings.
 	 * @return string
 	 */
-	public static function tracking_host( $s ) {
-		$host = isset( $s['host'] ) ? strtolower( (string) $s['host'] ) : '';
-		return self::is_allowed_host( $host ) ? $host : MOUSEPLAYER_WC_DEFAULT_HOST;
-	}
-
-	/**
-	 * URL of the tracking script.
-	 *
-	 * @param string $host Host name.
-	 * @return string
-	 */
-	public static function script_url( $host ) {
-		return 'https://' . $host . '/mp.js';
+	public static function script_url() {
+		return 'https://' . self::HOST . '/mp.js';
 	}
 
 	/**
@@ -64,10 +47,10 @@ class MousePlayer_WC_Connection {
 	 */
 	public static function run( $s ) {
 		$rows = array();
-		$host = self::tracking_host( $s );
+		$host = self::HOST;
 
 		$response = wp_remote_head(
-			self::script_url( $host ),
+			self::script_url(),
 			array(
 				'timeout'     => 10,
 				'redirection' => 2,
@@ -80,7 +63,7 @@ class MousePlayer_WC_Connection {
 				'message' => sprintf(
 					/* translators: 1: script URL, 2: error message. */
 					__( '%1$s could not be reached: %2$s', 'mouseplayer-for-woocommerce' ),
-					self::script_url( $host ),
+					self::script_url(),
 					$response->get_error_message()
 				),
 			);
@@ -91,9 +74,9 @@ class MousePlayer_WC_Connection {
 				'label'   => __( 'Tracking script', 'mouseplayer-for-woocommerce' ),
 				'message' => 200 === $code
 					/* translators: %s: script URL. */
-					? sprintf( __( '%s is reachable.', 'mouseplayer-for-woocommerce' ), self::script_url( $host ) )
+					? sprintf( __( '%s is reachable.', 'mouseplayer-for-woocommerce' ), self::script_url() )
 					/* translators: 1: script URL, 2: HTTP status code. */
-					: sprintf( __( '%1$s answered with HTTP %2$d.', 'mouseplayer-for-woocommerce' ), self::script_url( $host ), $code ),
+					: sprintf( __( '%1$s answered with HTTP %2$d.', 'mouseplayer-for-woocommerce' ), self::script_url(), $code ),
 			);
 		}
 
@@ -173,6 +156,45 @@ class MousePlayer_WC_Connection {
 		);
 
 		return $rows;
+	}
+
+	/**
+	 * The latest five recordings and the number of recordings of the last seven days, from the MousePlayer API.
+	 * Only called on a click (dashboard widget, settings page) and only with a saved read-only API key.
+	 *
+	 * @param array $s Settings.
+	 * @return array array( 'week' => int, 'sessions' => array ) or array( 'error' => message ).
+	 */
+	public static function recent_sessions( $s ) {
+		if ( '' === (string) $s['api_key'] || '' === (string) $s['channel_id'] ) {
+			return array( 'error' => __( 'Save a read-only API key and a Channel ID first.', 'mouseplayer-for-woocommerce' ) );
+		}
+		$base   = '/api/v1/projects/' . rawurlencode( (string) $s['channel_id'] ) . '/sessions';
+		$latest = self::api_get( self::HOST, $base . '?per_page=5', $s['api_key'] );
+		if ( isset( $latest['error'] ) ) {
+			return array( 'error' => $latest['error'] );
+		}
+		$week  = self::api_get( self::HOST, $base . '?per_page=1&since=' . rawurlencode( gmdate( 'Y-m-d H:i:s', time() - 7 * DAY_IN_SECONDS ) ), $s['api_key'] );
+		$count = isset( $week['data']['pagination']['total'] ) && is_scalar( $week['data']['pagination']['total'] ) ? absint( $week['data']['pagination']['total'] ) : 0;
+
+		// Values from the MousePlayer API are sanitized right here, before they are shown.
+		$rows = array();
+		foreach ( (array) ( $latest['data']['data'] ?? array() ) as $row ) {
+			if ( ! is_array( $row ) || ! isset( $row['session_id'] ) || ! is_scalar( $row['session_id'] ) ) {
+				continue;
+			}
+			$rows[] = array(
+				'id'       => preg_match( '/^[A-Za-z0-9_-]{8,64}$/', (string) $row['session_id'] ) ? (string) $row['session_id'] : '',
+				'start'    => isset( $row['start_time'] ) && is_scalar( $row['start_time'] ) ? sanitize_text_field( (string) $row['start_time'] ) : '',
+				'device'   => isset( $row['device_type'] ) && is_scalar( $row['device_type'] ) ? sanitize_key( (string) $row['device_type'] ) : '',
+				'country'  => isset( $row['country'] ) && is_scalar( $row['country'] ) ? strtoupper( substr( sanitize_key( (string) $row['country'] ), 0, 2 ) ) : '',
+				'duration' => isset( $row['duration_seconds'] ) && is_scalar( $row['duration_seconds'] ) ? absint( $row['duration_seconds'] ) : 0,
+			);
+		}
+		return array(
+			'week'     => $count,
+			'sessions' => array_slice( $rows, 0, 5 ),
+		);
 	}
 
 	/**

@@ -1,0 +1,38 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "mouseplayer-for-woocommerce/opt-out",
+	"title": "MousePlayer opt-out",
+	"category": "widgets",
+	"icon": "dismiss",
+	"description": "A button for visitors: do not record my visits in this browser. Same as the shortcode [mouseplayer_opt_out]; for the privacy policy.",
+	"keywords": [ "opt-out", "privacy", "gdpr", "session replay", "mouseplayer" ],
+	"textdomain": "mouseplayer-for-woocommerce",
+	"attributes": {
+		"textOut": {
+			"type": "string",
+			"default": ""
+		},
+		"textIn": {
+			"type": "string",
+			"default": ""
+		}
+	},
+	"supports": {
+		"html": false,
+		"align": [ "wide", "full" ],
+		"color": {
+			"background": true,
+			"text": true
+		},
+		"spacing": {
+			"margin": true,
+			"padding": true
+		},
+		"typography": {
+			"fontSize": true
+		}
+	},
+	"editorScript": "mouseplayer-wc-blocks",
+	"editorStyle": "mouseplayer-wc-editor"
+}

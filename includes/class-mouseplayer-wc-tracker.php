@@ -46,20 +46,97 @@ class MousePlayer_WC_Tracker {
 	private $blocked_snippet = null;
 
 	/**
+	 * The instance that collects the events of this request (for mouseplayer_wc_track_event()).
+	 *
+	 * @var MousePlayer_WC_Tracker|null
+	 */
+	private static $instance = null;
+
+	/**
+	 * The instance that collects the events of this request.
+	 *
+	 * @return MousePlayer_WC_Tracker|null
+	 */
+	public static function instance() {
+		return self::$instance;
+	}
+
+	/**
 	 * Register hooks.
 	 */
 	public function __construct() {
+		self::$instance = $this;
 		add_action( 'wp_head', array( $this, 'print_head' ), 1 );
 		add_action( 'wp_enqueue_scripts', array( $this, 'enqueue' ) );
 		add_action( 'wp', array( $this, 'collect_page_events' ) );
 		add_action( 'woocommerce_thankyou', array( $this, 'on_thankyou' ), 20 );
 		add_action( 'woocommerce_add_to_cart', array( $this, 'on_add_to_cart' ), 20, 4 );
+		add_action( 'woocommerce_remove_cart_item', array( $this, 'on_remove_from_cart' ), 20, 2 );
 		add_filter( 'woocommerce_add_to_cart_fragments', array( $this, 'cart_fragments' ) );
+		add_filter( 'woocommerce_update_order_review_fragments', array( $this, 'cart_fragments' ) );
+		add_action( 'woocommerce_applied_coupon', array( $this, 'on_coupon_applied' ) );
+		add_action( 'woocommerce_removed_coupon', array( $this, 'on_coupon_removed' ) );
 		add_action( 'wp_footer', array( $this, 'hand_over' ), 5 );
 		add_filter( 'do_shortcode_tag', array( $this, 'mask_shortcode' ), 10, 2 );
 		add_filter( 'render_block', array( $this, 'mask_block' ), 10, 2 );
 		add_filter( 'woocommerce_form_field_args', array( $this, 'ignore_field' ) );
 		add_shortcode( 'mouseplayer_privacy_link', array( $this, 'privacy_link_shortcode' ) );
+		add_shortcode( 'mouseplayer_masked', array( $this, 'masked_shortcode' ) );
+		add_shortcode( 'mouseplayer_opt_out', array( __CLASS__, 'opt_out' ) );
+	}
+
+	/**
+	 * Events of this page view so far (for the shop inspector).
+	 *
+	 * @return array
+	 */
+	public function events() {
+		return $this->events;
+	}
+
+	/**
+	 * Page context of this page view (for the shop inspector).
+	 *
+	 * @return array
+	 */
+	public function context() {
+		return $this->context;
+	}
+
+	/**
+	 * Are events collected in this request: tracking is active, or an administrator inspects the page?
+	 *
+	 * @return bool
+	 */
+	private function collecting() {
+		return mouseplayer_wc_is_active() || MousePlayer_WC_Inspector::is_on();
+	}
+
+	/**
+	 * Add an event of a theme or another plugin to this page view (see mouseplayer_wc_track_event()).
+	 *
+	 * @param string $name   Event name: a-z, 0-9 and _, up to 40 characters.
+	 * @param array  $params Flat parameters: text, numbers, true/false.
+	 * @return bool Whether the event was added.
+	 */
+	public function track_custom( $name, $params ) {
+		$name = (string) $name;
+		if ( ! preg_match( '/^[a-z0-9_]{1,40}$/', $name ) || ! $this->collecting() ) {
+			return false;
+		}
+		$clean = array();
+		foreach ( (array) $params as $key => $value ) {
+			if ( count( $clean ) >= 25 || ! is_string( $key ) || ! preg_match( '/^[a-z0-9_]{1,40}$/', $key ) ) {
+				continue;
+			}
+			if ( is_bool( $value ) || is_int( $value ) || is_float( $value ) ) {
+				$clean[ $key ] = $value;
+			} elseif ( is_string( $value ) ) {
+				$clean[ $key ] = substr( sanitize_text_field( $value ), 0, 200 );
+			}
+		}
+		$this->add_event( $name, $clean );
+		return true;
 	}
 
 	/**
@@ -73,7 +150,7 @@ class MousePlayer_WC_Tracker {
 		if ( empty( $s['enabled'] ) || '' === (string) $s['channel_id'] || empty( $s[ $event ] ) ) {
 			return false;
 		}
-		if ( mouseplayer_wc_is_excluded_user( $s ) ) {
+		if ( mouseplayer_wc_is_excluded_user( $s ) || mouseplayer_wc_source_page_excluded( $s ) ) {
 			return false;
 		}
 		/** This filter is documented in mouseplayer-for-woocommerce.php */
@@ -95,11 +172,9 @@ class MousePlayer_WC_Tracker {
 		}
 
 		// The consent tool keeps this element inert (for example type="text/plain") and runs it only after the
-		// visitor has agreed; only then it adds mp.js from the MousePlayer host to the page.
+		// visitor has agreed; only then the loader (assets/loader.js) adds mp.js from www.mouseplayer.com.
 		$js = $this->config_js( $s )
-			. '(function(d,s){var f=d.getElementsByTagName(s)[0],j=d.createElement(s);'
-			. 'j.async=true;j.src=' . wp_json_encode( MousePlayer_WC_Connection::script_url( MousePlayer_WC_Connection::tracking_host( $s ) ) ) . ';'
-			. 'f.parentNode.insertBefore(j,f);})(document,"script");';
+			. 'if(window.mouseplayerWcLoad){window.mouseplayerWcLoad();}else{window.mouseplayerWcPending=1;}';
 
 		wp_print_inline_script_tag( $js, $this->blocked_snippet );
 	}
@@ -108,21 +183,68 @@ class MousePlayer_WC_Tracker {
 	 * Configuration that mp.js reads: window.mp_config, the command queue window.mp and window.mp_channelid.
 	 * These global names are the documented interface of mp.js and cannot be renamed by the plugin.
 	 *
-	 * @param array $s Settings.
+	 * @param array $s          Settings.
+	 * @param bool  $as_visitor Leave out the pseudonym of the current user (preview on the settings page).
 	 * @return string JavaScript.
 	 */
-	private function config_js( $s ) {
+	public function config_js( $s, $as_visitor = false ) {
 		$config = array(
 			'channel' => (string) $s['channel_id'],
 			'mode'    => 'web_only',
 		);
-		if ( ! empty( $s['identify_customers'] ) && is_user_logged_in() ) {
+		if ( ! empty( $s['mark_roles'] ) ) {
+			$config['roles'] = self::element_roles();
+		}
+		if ( ! $as_visitor && ! empty( $s['identify_customers'] ) && is_user_logged_in() ) {
 			// A stable pseudonym, never the email address or the user ID itself.
 			$config['user_id'] = 'wp_' . substr( hash_hmac( 'sha256', (string) get_current_user_id(), wp_salt( 'auth' ) ), 0, 32 );
 		}
 		return 'window.mp_config=' . wp_json_encode( $config ) . ';'
 			. 'window.mp=window.mp||function(){(window.mp.q=window.mp.q||[]).push(arguments);};'
 			. 'window.mp_channelid=' . wp_json_encode( (string) $s['channel_id'] ) . ';';
+	}
+
+	/**
+	 * Where the shop elements of WooCommerce (classic templates and blocks) are, as a selector per element role of
+	 * MousePlayer (window.mp_config.roles). MousePlayer uses it to tell prices, buttons and product images apart
+	 * in clicks and heatmaps; no additional data is read from the page.
+	 *
+	 * @return array Role => CSS selector.
+	 */
+	public static function element_roles() {
+		$roles = array(
+			'price'           => '.single-product div.product .summary .price, .wc-block-components-product-price',
+			'price_old'       => '.single-product div.product .summary .price del',
+			'cta_cart'        => '.single_add_to_cart_button, .add_to_cart_button, .wc-block-components-product-button__button',
+			'cta_checkout'    => '.checkout-button, #place_order, .wc-block-cart__submit-button, .wc-block-components-checkout-place-order-button',
+			'product_image'   => '.woocommerce-product-gallery img, .wc-block-components-product-image img, .wp-block-woocommerce-product-image-gallery img',
+			'product_scope'   => '.single-product div.product',
+			'variant'         => '.variations_form .variations select, .wc-block-add-to-cart-form select',
+			'shipping_info'   => '.woocommerce-shipping-totals, .woocommerce-shipping-calculator, .wc-block-components-totals-shipping',
+			'reviews'         => '#reviews, .wp-block-woocommerce-product-reviews',
+			'rating'          => '.woocommerce-product-rating, .wc-block-components-product-rating',
+			'stock'           => '.single-product div.product .stock, .wc-block-components-product-stock-indicator',
+			'coupon'          => '.woocommerce-form-coupon, .actions .coupon, .wc-block-components-totals-coupon',
+			'payment_methods' => '#payment, .wc-block-checkout__payment-method',
+			'search'          => '.woocommerce-product-search, .wp-block-search',
+			'filter'          => '.widget_layered_nav, .woocommerce-ordering, .wc-block-product-filters, .wp-block-woocommerce-product-filters',
+		);
+
+		/**
+		 * Filters the element roles passed to MousePlayer. Only the roles MousePlayer knows are used; values must
+		 * be CSS selectors.
+		 *
+		 * @param array $roles Role => CSS selector.
+		 */
+		$roles = (array) apply_filters( 'mouseplayer_wc_element_roles', $roles );
+		$known = array( 'price', 'price_old', 'cta_cart', 'cta_checkout', 'product_image', 'product_scope', 'variant', 'shipping_info', 'returns_info', 'reviews', 'rating', 'stock', 'coupon', 'payment_methods', 'search', 'filter' );
+		$out   = array();
+		foreach ( $roles as $role => $selector ) {
+			if ( in_array( $role, $known, true ) && is_string( $selector ) && '' !== trim( $selector ) && strlen( $selector ) <= 500 && false === strpbrk( $selector, '<>{};' ) ) {
+				$out[ $role ] = trim( $selector );
+			}
+		}
+		return $out;
 	}
 
 	/**
@@ -140,11 +262,39 @@ class MousePlayer_WC_Tracker {
 
 		/**
 		 * Filters the attributes of the snippet script element, for example to block it with another consent tool.
+		 * Only type, class and data-* attributes are kept; attributes that could name a script source (src,
+		 * data-src and similar) or event handlers are dropped, so mp.js always comes from www.mouseplayer.com.
 		 *
 		 * @param array $attributes Attribute name => value.
 		 * @param array $s          Plugin settings.
 		 */
-		return (array) apply_filters( 'mouseplayer_wc_script_attributes', $attributes, $s );
+		return self::safe_attributes( (array) apply_filters( 'mouseplayer_wc_script_attributes', $attributes, $s ) );
+	}
+
+	/**
+	 * Attributes that a consent tool needs to block and release the snippet: type, class and data-* with plain
+	 * values. Everything that could point to another script source or run code is removed.
+	 *
+	 * @param array $attributes Attribute name => value.
+	 * @return array
+	 */
+	public static function safe_attributes( $attributes ) {
+		$out = array( 'id' => 'mouseplayer-snippet' );
+		foreach ( (array) $attributes as $name => $value ) {
+			$name = strtolower( trim( (string) $name ) );
+			if ( ! preg_match( '/^(type|class|data-[a-z0-9_-]{1,60})$/', $name ) ) {
+				continue;
+			}
+			if ( preg_match( '/(src|url|href|load|import)/', $name ) || ! is_scalar( $value ) ) {
+				continue;
+			}
+			$value = (string) $value;
+			if ( strlen( $value ) > 200 || preg_match( '#(://|^//|javascript:|data:)#i', $value ) ) {
+				continue;
+			}
+			$out[ $name ] = $value;
+		}
+		return $out;
 	}
 
 	/**
@@ -161,22 +311,34 @@ class MousePlayer_WC_Tracker {
 		}
 		$s          = mouseplayer_wc_get_settings();
 		$attributes = $this->snippet_attributes( $s );
-		if ( array( 'id' => 'mouseplayer-snippet' ) === $attributes ) {
-			// mp.js is the remote script of the service and is versioned by MousePlayer; the plugin adds no ver parameter to it.
-			wp_enqueue_script(
-				'mouseplayer-wc-mp',
-				MousePlayer_WC_Connection::script_url( MousePlayer_WC_Connection::tracking_host( $s ) ),
-				array(),
-				null, // phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion -- remote script of the service, versioned by MousePlayer.
-				array(
-					'in_footer' => false,
-					'strategy'  => 'async',
-				)
-			);
-			wp_add_inline_script( 'mouseplayer-wc-mp', $this->config_js( $s ), 'before' );
-		} else {
+		$blocked    = array( 'id' => 'mouseplayer-snippet' ) !== $attributes;
+		$loader     = array(
+			'auto' => ! $blocked,
+			'gpc'  => ! empty( $s['respect_gpc'] ),
+			'dnt'  => ! empty( $s['respect_dnt'] ),
+			'bots' => ! empty( $s['skip_bots'] ),
+		);
+
+		// The loader decides in the browser whether mp.js is loaded (Global Privacy Control, Do Not Track, bots,
+		// the visitor's own opt-out) and then adds it from the fixed address https://www.mouseplayer.com/mp.js.
+		wp_enqueue_script(
+			'mouseplayer-wc-loader',
+			MOUSEPLAYER_WC_URL . 'assets/loader.js',
+			array(),
+			MOUSEPLAYER_WC_VERSION,
+			array(
+				'in_footer' => false,
+				'strategy'  => 'async',
+			)
+		);
+		$inline = 'window.mouseplayerWcLoader=' . wp_json_encode( $loader ) . ';';
+		if ( $blocked ) {
+			// The configuration goes into the blocked snippet, which the consent tool runs after consent.
 			$this->blocked_snippet = $attributes;
+		} else {
+			$inline = $this->config_js( $s ) . $inline;
 		}
+		wp_add_inline_script( 'mouseplayer-wc-loader', $inline, 'before' );
 
 		wp_enqueue_script(
 			'mouseplayer-wc',
@@ -215,21 +377,95 @@ class MousePlayer_WC_Tracker {
 		$this->events[] = array(
 			'id' => '' !== $id ? $id : wp_generate_uuid4(),
 			'n'  => (string) $name,
-			'p'  => $params,
+			'p'  => self::filter_params( $name, $params ),
 		);
+	}
+
+	/**
+	 * Let themes and plugins change the parameters of an event, and keep them flat.
+	 *
+	 * @param string $name   Event name.
+	 * @param array  $params Parameters.
+	 * @return array
+	 */
+	private static function filter_params( $name, $params ) {
+		/**
+		 * Filters the parameters of a shop event before it is handed to the browser. Values must be text,
+		 * numbers or true/false; everything else is removed.
+		 *
+		 * @param array  $params Parameter => value.
+		 * @param string $name   Event name, for example add_to_cart.
+		 */
+		$params = (array) apply_filters( 'mouseplayer_wc_event_params', (array) $params, (string) $name );
+		foreach ( $params as $key => $value ) {
+			if ( ! is_scalar( $value ) ) {
+				unset( $params[ $key ] );
+			}
+		}
+		return $params;
+	}
+
+	/**
+	 * Product data of an event: ID, name, SKU, category, brand and variant.
+	 *
+	 * @param WC_Product $product    Product or variation.
+	 * @param int        $product_id ID of the parent product.
+	 * @return array
+	 */
+	private function item_params( $product, $product_id ) {
+		$params = array(
+			'item_id'   => (string) $product_id,
+			'item_name' => $product->get_name(),
+		);
+		$sku    = (string) $product->get_sku();
+		if ( '' !== $sku ) {
+			$params['sku'] = $sku;
+		}
+		$terms = get_the_terms( $product_id, 'product_cat' );
+		if ( is_array( $terms ) && $terms ) {
+			$params['item_category'] = $terms[0]->name;
+		}
+		if ( taxonomy_exists( 'product_brand' ) ) {
+			$brands = get_the_terms( $product_id, 'product_brand' );
+			if ( is_array( $brands ) && $brands ) {
+				$params['item_brand'] = $brands[0]->name;
+			}
+		}
+		if ( $product->is_type( 'variation' ) && function_exists( 'wc_get_formatted_variation' ) ) {
+			$variant = trim( wp_strip_all_tags( (string) wc_get_formatted_variation( $product, true, false, false ) ) );
+			if ( '' !== $variant ) {
+				$params['item_variant'] = substr( $variant, 0, 100 );
+			}
+		}
+		return $params;
 	}
 
 	/**
 	 * Events and context that depend on the page.
 	 */
 	public function collect_page_events() {
-		if ( ! mouseplayer_wc_is_active() || ! function_exists( 'WC' ) ) {
+		if ( ! function_exists( 'WC' ) || ! $this->collecting() ) {
 			return;
 		}
 		$s = mouseplayer_wc_get_settings();
 
-		if ( ! empty( $s['ev_view_item_list'] ) && ( is_shop() || is_product_taxonomy() || ( is_search() && 'product' === get_query_var( 'post_type' ) ) ) ) {
+		$is_list = is_shop() || is_product_taxonomy() || ( is_search() && 'product' === get_query_var( 'post_type' ) );
+		if ( ! empty( $s['ev_view_item_list'] ) && $is_list ) {
 			$this->add_event( 'view_item_list', array( 'list_name' => $this->list_name() ) );
+		}
+		if ( ! empty( $s['ev_search'] ) && is_search() && ! is_admin() ) {
+			global $wp_query;
+			$params = array( 'results' => isset( $wp_query->found_posts ) ? (int) $wp_query->found_posts : 0 );
+			if ( ! empty( $s['send_search_term'] ) ) {
+				$params['search_term'] = substr( get_search_query( false ), 0, 100 );
+			}
+			$this->add_event( 'search', $params );
+		}
+		if ( ! empty( $s['ev_filter'] ) && $is_list ) {
+			$filter = $this->filter_params_of_request();
+			if ( $filter ) {
+				$this->add_event( 'filter_products', $filter );
+			}
 		}
 
 		if ( is_product() ) {
@@ -237,17 +473,7 @@ class MousePlayer_WC_Tracker {
 			if ( $product ) {
 				$price = wc_get_price_to_display( $product );
 				if ( ! empty( $s['ev_view_item'] ) ) {
-					$this->add_event(
-						'view_item',
-						$this->with_value(
-							array(
-								'item_id'   => (string) $product->get_id(),
-								'item_name' => $product->get_name(),
-								'sku'       => (string) $product->get_sku(),
-							),
-							$price
-						)
-					);
+					$this->add_event( 'view_item', $this->with_value( $this->item_params( $product, $product->get_id() ), $price ) );
 				}
 				$context = array(
 					'page_type'  => 'product',
@@ -268,6 +494,12 @@ class MousePlayer_WC_Tracker {
 
 		$cart = WC()->cart;
 		if ( is_cart() && $cart ) {
+			if ( ! empty( $s['ev_view_cart'] ) && ! $cart->is_empty() ) {
+				$this->add_event(
+					'view_cart',
+					$this->with_value( array( 'items' => (int) $cart->get_cart_contents_count() ), $cart->get_total( 'edit' ) )
+				);
+			}
 			$this->context = $this->cart_context( 'cart', $s );
 		}
 
@@ -348,26 +580,124 @@ class MousePlayer_WC_Tracker {
 		if ( ! $product ) {
 			return;
 		}
-		$params = array(
-			'item_id'   => (string) $product_id,
-			'item_name' => $product->get_name(),
-			'quantity'  => (int) $quantity,
-		);
+		$params             = $this->item_params( $product, $product_id );
+		$params['quantity'] = (int) $quantity;
 		if ( $variation_id ) {
 			$params['variant_id'] = (string) $variation_id;
 		}
 		$params = $this->with_value( $params, (float) wc_get_price_to_display( $product ) * (int) $quantity );
 
+		$this->queue( 'add_to_cart', $params );
+	}
+
+	/**
+	 * Keep an event in the WooCommerce session until the next page or cart refresh hands it over.
+	 *
+	 * @param string $name   Event name.
+	 * @param array  $params Event parameters.
+	 */
+	private function queue( $name, $params ) {
 		$pending = WC()->session->get( self::SESSION_KEY, array() );
 		if ( ! is_array( $pending ) ) {
 			$pending = array();
 		}
 		$pending[] = array(
 			'id' => wp_generate_uuid4(),
-			'n'  => 'add_to_cart',
-			'p'  => $params,
+			'n'  => (string) $name,
+			'p'  => self::filter_params( $name, $params ),
 		);
 		WC()->session->set( self::SESSION_KEY, array_slice( $pending, -20 ) );
+	}
+
+	/**
+	 * A product was removed from the cart (classic cart, mini cart and the cart block through the Store API).
+	 * Handed over with the next page or cart refresh, like add_to_cart.
+	 *
+	 * @param string  $cart_item_key Cart item key.
+	 * @param WC_Cart $cart          Cart.
+	 */
+	public function on_remove_from_cart( $cart_item_key, $cart ) {
+		if ( ! $this->may_queue( 'ev_remove_from_cart' ) || ! WC()->session || ! is_object( $cart ) || ! isset( $cart->cart_contents[ $cart_item_key ] ) ) {
+			return;
+		}
+		$item         = (array) $cart->cart_contents[ $cart_item_key ];
+		$product_id   = isset( $item['product_id'] ) ? absint( $item['product_id'] ) : 0;
+		$variation_id = isset( $item['variation_id'] ) ? absint( $item['variation_id'] ) : 0;
+		$quantity     = isset( $item['quantity'] ) ? max( 0, (int) $item['quantity'] ) : 0;
+		$product      = $product_id ? wc_get_product( $variation_id ? $variation_id : $product_id ) : null;
+		if ( ! $product ) {
+			return;
+		}
+		$params             = $this->item_params( $product, $product_id );
+		$params['quantity'] = $quantity;
+		if ( $variation_id ) {
+			$params['variant_id'] = (string) $variation_id;
+		}
+		$this->queue( 'remove_from_cart', $this->with_value( $params, (float) wc_get_price_to_display( $product ) * $quantity ) );
+	}
+
+	/**
+	 * A coupon was applied to the cart (classic and block cart and checkout).
+	 *
+	 * @param string $code Coupon code.
+	 */
+	public function on_coupon_applied( $code ) {
+		$this->coupon_event( 'coupon_applied', $code );
+	}
+
+	/**
+	 * A coupon was removed from the cart.
+	 *
+	 * @param string $code Coupon code.
+	 */
+	public function on_coupon_removed( $code ) {
+		$this->coupon_event( 'coupon_removed', $code );
+	}
+
+	/**
+	 * Queue a coupon event; the code itself only with "Send coupon codes".
+	 *
+	 * @param string $name Event name.
+	 * @param string $code Coupon code.
+	 */
+	private function coupon_event( $name, $code ) {
+		if ( ! $this->may_queue( 'ev_coupon' ) || ! WC()->session ) {
+			return;
+		}
+		$s      = mouseplayer_wc_get_settings();
+		$params = array();
+		if ( ! empty( $s['send_coupon_code'] ) ) {
+			$params['coupon'] = substr( wc_format_coupon_code( (string) $code ), 0, 60 );
+		}
+		$this->queue( $name, $params );
+	}
+
+	/**
+	 * Sorting and filters of a product list from the address: the sort key and the number of filters, never
+	 * their values.
+	 *
+	 * @return array Empty if the list is neither sorted nor filtered.
+	 */
+	private function filter_params_of_request() {
+		// Read-only use of public query parameters of a product list; nothing is changed or stored.
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended
+		$filters = 0;
+		foreach ( array_keys( $_GET ) as $param ) {
+			$param = sanitize_key( (string) $param );
+			if ( 0 === strpos( $param, 'filter_' ) || 0 === strpos( $param, 'query_type_' ) || in_array( $param, array( 'min_price', 'max_price', 'rating_filter', 'instock_filter', 'stock_status' ), true ) ) {
+				++$filters;
+			}
+		}
+		$orderby = isset( $_GET['orderby'] ) ? sanitize_key( wp_unslash( $_GET['orderby'] ) ) : '';
+		// phpcs:enable WordPress.Security.NonceVerification.Recommended
+		if ( ! $filters && '' === $orderby ) {
+			return array();
+		}
+		$params = array( 'filters' => $filters );
+		if ( '' !== $orderby ) {
+			$params['orderby'] = substr( $orderby, 0, 30 );
+		}
+		return $params;
 	}
 
 	/**
@@ -397,15 +727,17 @@ class MousePlayer_WC_Tracker {
 	 * @param int $order_id Order ID.
 	 */
 	public function on_thankyou( $order_id ) {
-		if ( ! $order_id || ! mouseplayer_wc_is_active() ) {
+		if ( ! $order_id || ! $this->collecting() ) {
 			return;
 		}
-		$s = mouseplayer_wc_get_settings();
+		// The shop inspector only shows the purchase; the order is not marked and nothing is sent.
+		$dry_run = ! mouseplayer_wc_is_active();
+		$s       = mouseplayer_wc_get_settings();
 		if ( empty( $s['ev_purchase'] ) ) {
 			return;
 		}
 		$order = wc_get_order( $order_id );
-		if ( ! $order || $order->get_meta( self::ORDER_META ) ) {
+		if ( ! $order || ( ! $dry_run && $order->get_meta( self::ORDER_META ) ) ) {
 			return;
 		}
 
@@ -416,31 +748,143 @@ class MousePlayer_WC_Tracker {
 		 * @param array    $statuses Order statuses without the wc- prefix.
 		 * @param WC_Order $order    The order.
 		 */
-		$statuses = (array) apply_filters( 'mouseplayer_wc_purchase_statuses', array( 'processing', 'completed', 'on-hold' ), $order );
+		$statuses = (array) apply_filters( 'mouseplayer_wc_purchase_statuses', (array) $s['purchase_statuses'], $order );
 		if ( ! in_array( $order->get_status(), $statuses, true ) ) {
 			return;
 		}
 
 		// The order is marked when its confirmation page is generated for the first time; a reload does not
 		// hand the purchase over again. If the visitor has not consented on that page, it is not sent at all.
-		$order->update_meta_data( self::ORDER_META, gmdate( 'c' ) );
-		$order->save_meta_data();
+		if ( ! $dry_run ) {
+			$order->update_meta_data( self::ORDER_META, gmdate( 'c' ) );
+			$order->save_meta_data();
+		}
 
-		$this->add_event(
-			'purchase',
-			$this->with_value(
-				array(
-					'transaction_id' => (string) $order->get_order_number(),
-					'items'          => (int) $order->get_item_count(),
-				),
-				$order->get_total()
-			),
-			'purchase-' . $order->get_id()
-		);
+		$this->add_event( 'purchase', $this->purchase_params( $order, $s ), 'purchase-' . $order->get_id() );
 		$this->context = array(
 			'page_type'  => 'purchase',
 			'cart_items' => (int) $order->get_item_count(),
 		);
+	}
+
+	/**
+	 * Parameters of the purchase event.
+	 *
+	 * @param WC_Order $order Order.
+	 * @param array    $s     Settings.
+	 * @return array
+	 */
+	private function purchase_params( $order, $s ) {
+		$params  = array(
+			'transaction_id' => (string) $order->get_order_number(),
+			'items'          => (int) $order->get_item_count(),
+		);
+		$payment = sanitize_key( (string) $order->get_payment_method() );
+		if ( '' !== $payment ) {
+			$params['payment_type'] = substr( $payment, 0, 60 );
+		}
+		$coupons = $order->get_coupon_codes();
+		if ( $coupons ) {
+			$params['coupons'] = count( $coupons );
+			if ( ! empty( $s['send_coupon_code'] ) ) {
+				$params['coupon'] = substr( implode( ',', array_map( 'wc_format_coupon_code', $coupons ) ), 0, 100 );
+			}
+		}
+		if ( ! empty( $s['send_customer_type'] ) ) {
+			$params['customer_type'] = $this->is_returning( $order ) ? 'returning' : 'new';
+		}
+		$params = $this->with_value( $params, $order->get_total() );
+		if ( ! empty( $s['send_value'] ) ) {
+			$params['shipping'] = round( (float) $order->get_shipping_total(), 2 );
+			$params['tax']      = round( (float) $order->get_total_tax(), 2 );
+		}
+		return $params;
+	}
+
+	/**
+	 * Has the customer of an order bought before (an earlier paid order with the same account or email)?
+	 * Only the answer yes or no is sent, never the email address.
+	 *
+	 * @param WC_Order $order Order.
+	 * @return bool
+	 */
+	private function is_returning( $order ) {
+		$args = array(
+			'limit'  => 2,
+			'return' => 'ids',
+			'status' => array( 'wc-processing', 'wc-completed', 'wc-on-hold' ),
+		);
+		if ( $order->get_customer_id() ) {
+			$args['customer_id'] = $order->get_customer_id();
+		} elseif ( '' !== (string) $order->get_billing_email() ) {
+			$args['billing_email'] = $order->get_billing_email();
+		} else {
+			return false;
+		}
+		$ids = array_map( 'absint', (array) wc_get_orders( $args ) );
+		return (bool) array_diff( $ids, array( (int) $order->get_id() ) );
+	}
+
+	/**
+	 * CSS selectors whose content appears as asterisks in recordings, in addition to the masked pages.
+	 *
+	 * @param array $s Settings.
+	 * @return string[]
+	 */
+	public static function mask_selectors( $s ) {
+		$list = array( '.mouseplayer-mask' );
+		if ( ! empty( $s['mask_reviews'] ) ) {
+			$list[] = '.woocommerce-review__author';
+			$list[] = '#reviews .comment-author';
+			$list[] = '.wc-block-components-review-list-item__author';
+		}
+		foreach ( preg_split( '/\r\n|\r|\n/', (string) $s['mask_selectors'] ) as $line ) {
+			$line = trim( $line );
+			if ( '' !== $line ) {
+				$list[] = $line;
+			}
+		}
+		/**
+		 * Filters the CSS selectors whose content is masked in recordings.
+		 *
+		 * @param string[] $list CSS selectors.
+		 * @param array    $s    Plugin settings.
+		 */
+		$list = (array) apply_filters( 'mouseplayer_wc_mask_selectors', $list, $s );
+		return self::valid_selectors( $list );
+	}
+
+	/**
+	 * CSS selectors of fields whose typing is not recorded, in addition to the shop forms.
+	 *
+	 * @param array $s Settings.
+	 * @return string[]
+	 */
+	public static function ignore_selectors( $s ) {
+		$list = array( '.mouseplayer-ignore' );
+		if ( ! empty( $s['ignore_search_typing'] ) ) {
+			$list[] = '.woocommerce-product-search';
+			$list[] = '.wp-block-search';
+			$list[] = 'form[role="search"]';
+		}
+		return self::valid_selectors( $list );
+	}
+
+	/**
+	 * Keep only plausible CSS selectors: no markup or style characters, at most 300 characters, at most 30.
+	 *
+	 * @param array $selectors Selectors.
+	 * @return string[]
+	 */
+	public static function valid_selectors( $selectors ) {
+		$out = array();
+		foreach ( (array) $selectors as $selector ) {
+			$selector = is_string( $selector ) ? trim( $selector ) : '';
+			if ( '' !== $selector && strlen( $selector ) <= 300 && false === strpbrk( $selector, '<>{};\\' ) ) {
+				$out[] = $selector;
+			}
+		}
+		return array_slice( array_values( array_unique( $out ) ), 0, 30 );
 	}
 
 	/**
@@ -452,15 +896,84 @@ class MousePlayer_WC_Tracker {
 		}
 		$s    = mouseplayer_wc_get_settings();
 		$data = array(
-			'events'      => $this->events,
-			'context'     => ! empty( $s['send_context'] ) ? $this->context : array(),
-			'selectItem'  => ! empty( $s['ev_select_item'] ),
-			'addToCart'   => ! empty( $s['ev_add_to_cart'] ),
-			'consentApi'  => 'wp_consent_api' === $s['consent_mode'],
-			'ignoreTyped' => ! empty( $s['ignore_typing'] ),
+			'events'          => $this->events,
+			'context'         => ! empty( $s['send_context'] ) ? self::filter_context( $this->context ) : array(),
+			'selectItem'      => ! empty( $s['ev_select_item'] ),
+			'addToCart'       => ! empty( $s['ev_add_to_cart'] ),
+			'consentApi'      => 'wp_consent_api' === $s['consent_mode'],
+			'ignoreTyped'     => ! empty( $s['ignore_typing'] ),
+			'variations'      => ! empty( $s['send_context'] ) && is_product(),
+			'sendValue'       => ! empty( $s['send_value'] ),
+			'log'             => ! empty( $s['console_log'] ),
+			'isCheckout'      => is_checkout() && ! is_order_received_page(),
+			'isCart'          => is_cart(),
+			'shipPay'         => ! empty( $s['ev_shipping_payment'] ),
+			'checkoutError'   => ! empty( $s['ev_checkout_error'] ),
+			'steps'           => ! empty( $s['checkout_steps'] ),
+			'maskSelectors'   => self::mask_selectors( $s ),
+			'ignoreSelectors' => self::ignore_selectors( $s ),
+			'link'            => MousePlayer_WC_Replay::browser_data( $s ),
+			// Product and cart blocks change the cart through the Store API without the jQuery events of the
+			// classic templates; the script then reads the pending events from the cart fragments of this shop.
+			'fragments'       => ( ! empty( $s['ev_add_to_cart'] ) || ! empty( $s['ev_remove_from_cart'] ) ) && class_exists( 'WC_AJAX' ) ? WC_AJAX::get_endpoint( 'get_refreshed_fragments' ) : '',
 		);
 		wp_add_inline_script( 'mouseplayer-wc', 'window.mouseplayerWc=' . wp_json_encode( $data ) . ';', 'before' );
 		echo '<div class="mouseplayer-wc-pending" hidden data-events="[]"></div>' . "\n";
+	}
+
+	/**
+	 * Let themes and plugins change the page context, and keep it flat.
+	 *
+	 * @param array $context Page context.
+	 * @return array
+	 */
+	public static function filter_context( $context ) {
+		/**
+		 * Filters the page context handed to MousePlayer.setContext(). Values must be text, numbers or
+		 * true/false; everything else is removed.
+		 *
+		 * @param array $context Key => value.
+		 */
+		$context = (array) apply_filters( 'mouseplayer_wc_page_context', (array) $context );
+		foreach ( $context as $key => $value ) {
+			if ( ! is_scalar( $value ) ) {
+				unset( $context[ $key ] );
+			}
+		}
+		return $context;
+	}
+
+	/**
+	 * [mouseplayer_masked]…[/mouseplayer_masked]: the enclosed content appears as asterisks in recordings.
+	 *
+	 * @param array|string $atts    Shortcode attributes (none).
+	 * @param string|null  $content Enclosed content.
+	 * @return string
+	 */
+	public function masked_shortcode( $atts, $content = null ) {
+		return '<div class="mouseplayer-wc-masked" data-mp-mask="1">' . do_shortcode( (string) $content ) . '</div>';
+	}
+
+	/**
+	 * Opt-out button of the shortcode [mouseplayer_opt_out] and the block "MousePlayer opt-out". Without
+	 * JavaScript it shows only the text, because the choice is kept in the browser.
+	 *
+	 * @param array|string $atts Shortcode attributes: out, in.
+	 * @return string HTML.
+	 */
+	public static function opt_out( $atts = array() ) {
+		$atts = shortcode_atts(
+			array(
+				'out' => __( 'Do not record my visits in this browser', 'mouseplayer-for-woocommerce' ),
+				'in'  => __( 'Allow recording again', 'mouseplayer-for-woocommerce' ),
+			),
+			is_array( $atts ) ? $atts : array(),
+			'mouseplayer_opt_out'
+		);
+		wp_enqueue_script( 'mouseplayer-wc-opt-out', MOUSEPLAYER_WC_URL . 'assets/opt-out.js', array(), MOUSEPLAYER_WC_VERSION, array( 'in_footer' => true ) );
+		return '<div class="mouseplayer-wc-opt-out" style="display:flex;flex-wrap:wrap;align-items:center;gap:0.5em 1em" data-out="' . esc_attr( $atts['out'] ) . '" data-in="' . esc_attr( $atts['in'] ) . '" data-is-in="' . esc_attr__( 'Your visits can be recorded after your consent.', 'mouseplayer-for-woocommerce' ) . '" data-is-out="' . esc_attr__( 'Your visits are not recorded in this browser.', 'mouseplayer-for-woocommerce' ) . '">'
+			. '<button type="button" class="wp-element-button" aria-pressed="false" hidden>' . esc_html( $atts['out'] ) . '</button>'
+			. '<span class="mouseplayer-wc-opt-out-status" role="status"></span></div>';
 	}
 
 	/**
@@ -551,6 +1064,16 @@ class MousePlayer_WC_Tracker {
 	 * @return string
 	 */
 	public function privacy_link_shortcode( $atts ) {
+		return self::privacy_link( is_array( $atts ) ? $atts : array() );
+	}
+
+	/**
+	 * The privacy link of the shortcode and of the block "MousePlayer privacy link".
+	 *
+	 * @param array $atts Attributes: text.
+	 * @return string HTML.
+	 */
+	public static function privacy_link( $atts ) {
 		$atts = shortcode_atts(
 			array(
 				'text' => __( 'Show the data MousePlayer has recorded about this browser', 'mouseplayer-for-woocommerce' ),
