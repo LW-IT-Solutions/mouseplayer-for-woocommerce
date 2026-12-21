@@ -20,7 +20,7 @@ Session replay and heatmaps for WooCommerce: consent, masked checkout, the ecomm
 * **Page inspector** in the admin bar: why a page is recorded or not, what this browser would do, which events and context a visitor's visit sends, and what is masked, highlighted on the page. A dry run: nothing is loaded from MousePlayer and nothing is sent.
 * **Checkout insight:** shipping and payment choice, checkout errors (field names only) and the checkout sections as MousePlayer steps, so you see where buyers stop.
 * **Rules that work with any page cache:** content types, product categories, production only, an end date, Global Privacy Control, Do Not Track, bots, and an opt-out button for visitors.
-* **Presets, change log with old and new values, undo (also of a reset), search, keyboard save** and a record of processing draft (Art. 30 GDPR) that follows your settings.
+* **Presets, change log with old and new values, undo (also of a reset), search, keyboard save** and a draft record of processing (Art. 30 GDPR) that follows your settings.
 
 **What the plugin does**
 
