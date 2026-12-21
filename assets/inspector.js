@@ -91,10 +91,11 @@
 		if ( data.loader.gpc && true === n.globalPrivacyControl ) {
 			return 'gpc';
 		}
-		if ( data.loader.dnt && ( '1' === n.doNotTrack || '1' === w.doNotTrack ) ) {
+		if ( data.loader.dnt && ( '1' === n.doNotTrack || '1' === w.doNotTrack || 'yes' === n.doNotTrack ) ) {
 			return 'dnt';
 		}
-		if ( data.loader.bots && ( true === n.webdriver || /bot\b|bot\/|crawl|spider|slurp|headless|lighthouse|pagespeed|preview/i.test( n.userAgent || '' ) ) ) {
+		// The same list as assets/loader.js.
+		if ( data.loader.bots && ( true === n.webdriver || /bot\b|bot\/|crawl|spider|slurp|headless|lighthouse|pagespeed|ptst\/|facebookexternalhit|embedly|preview|semrush|ahrefs|mj12|petalbot|bingpreview|googleother|google-inspectiontool|python-requests|curl\/|wget\//i.test( n.userAgent || '' ) ) ) {
 			return 'bot';
 		}
 		return '';
@@ -112,6 +113,7 @@
 		var open = el( 'button', 'mpwc-insp-open', t.open );
 		open.type = 'button';
 		open.setAttribute( 'aria-haspopup', 'dialog' );
+		open.setAttribute( 'aria-expanded', 'false' );
 		open.classList.add( data.recorded ? 'is-on' : 'is-off' );
 
 		var dialog = el( 'div', 'mpwc-insp' );
@@ -126,7 +128,8 @@
 		var close = el( 'button', 'mpwc-insp-close' );
 		close.type = 'button';
 		close.setAttribute( 'aria-label', t.close );
-		close.textContent = '×';
+		close.setAttribute( 'title', t.close );
+		close.appendChild( el( 'span', '', '×' ) ).setAttribute( 'aria-hidden', 'true' );
 		head.appendChild( title );
 		head.appendChild( close );
 		dialog.appendChild( head );
@@ -219,6 +222,10 @@
 		highlighter( t.ignored, ignored, 'ignore' );
 
 		sec = section( t.roles );
+		if ( ! Object.keys( data.roles || {} ).length ) {
+			sec.appendChild( el( 'p', '', t.roles_off ) );
+			report.push( t.roles_off );
+		}
 		var roleList = el( 'ul', 'mpwc-insp-roles' );
 		Object.keys( data.roles || {} ).forEach( function ( role ) {
 			var num = 0;
@@ -233,7 +240,12 @@
 				report.push( role + ': ' + num );
 			}
 		} );
-		sec.appendChild( roleList );
+		if ( roleList.children.length ) {
+			sec.appendChild( roleList );
+		} else if ( Object.keys( data.roles || {} ).length ) {
+			sec.appendChild( el( 'p', '', t.no_roles ) );
+			report.push( t.no_roles );
+		}
 
 		var foot = el( 'div', 'mpwc-insp-foot' );
 		var copy = el( 'button', 'mpwc-insp-btn', t.copy );
@@ -252,13 +264,17 @@
 			if ( n.clipboard && n.clipboard.writeText ) {
 				n.clipboard.writeText( text ).then( function () {
 					status.textContent = t.copied;
+				}, function () {
+					status.textContent = t.copyFailed || '';
 				} );
+			} else {
+				status.textContent = t.copyFailed || '';
 			}
 		} );
 
 		var last = null;
 		function focusables() {
-			return dialog.querySelectorAll( 'button, a[href], input' );
+			return dialog.querySelectorAll( 'button, a[href], input, select, textarea, summary' );
 		}
 		function show() {
 			last = d.activeElement;
@@ -269,7 +285,8 @@
 		function hide() {
 			dialog.hidden = true;
 			open.setAttribute( 'aria-expanded', 'false' );
-			( last || open ).focus();
+			// Opened by the page itself (no button pressed): focus goes to the button that opens it again.
+			( last && last !== d.body && d.contains( last ) ? last : open ).focus();
 		}
 		open.addEventListener( 'click', show );
 		close.addEventListener( 'click', hide );

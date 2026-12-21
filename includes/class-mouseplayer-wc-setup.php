@@ -40,7 +40,7 @@ class MousePlayer_WC_Setup {
 	 * @return array|null Array with time and rows.
 	 */
 	public static function last_check() {
-		$check = get_transient( 'mouseplayer_wc_last_check' );
+		$check = get_transient( MousePlayer_WC_Settings::CHECK_KEY );
 		return ( is_array( $check ) && ! empty( $check['rows'] ) && isset( $check['time'] ) ) ? $check : null;
 	}
 

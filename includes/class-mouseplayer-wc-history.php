@@ -299,7 +299,7 @@ class MousePlayer_WC_History {
 			wp_die( esc_html__( 'You are not allowed to do this.', 'mouseplayer-for-woocommerce' ), '', array( 'response' => 403 ) );
 		}
 		check_admin_referer( 'mouseplayer_wc_preset' );
-		$preset  = isset( $_POST['preset'] ) ? sanitize_key( wp_unslash( $_POST['preset'] ) ) : '';
+		$preset  = isset( $_POST['preset'] ) && is_string( $_POST['preset'] ) ? sanitize_key( wp_unslash( $_POST['preset'] ) ) : '';
 		$presets = self::presets();
 		if ( ! isset( $presets[ $preset ] ) ) {
 			self::back( 'preset_none' );

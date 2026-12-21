@@ -81,7 +81,7 @@ class MousePlayer_WC_Health {
 		}
 		$check = get_transient( MousePlayer_WC_Settings::CHECK_KEY );
 		if ( is_array( $check ) && ! empty( $check['daily'] ) && 'error' === MousePlayer_WC_Setup::check_status() ) {
-			return self::result( 'mouseplayer_wc_rules', 'critical', __( 'The daily MousePlayer check failed', 'mouseplayer-for-woocommerce' ), __( 'The connection check that runs once a day found a problem. Open the settings to see it.', 'mouseplayer-for-woocommerce' ), true );
+			return self::result( 'mouseplayer_wc_rules', 'recommended', __( 'The daily MousePlayer check failed', 'mouseplayer-for-woocommerce' ), __( 'The connection check that runs once a day found a problem. Open the settings to see it.', 'mouseplayer-for-woocommerce' ), true );
 		}
 		return self::result( 'mouseplayer_wc_rules', 'good', __( 'MousePlayer recording rules allow recording', 'mouseplayer-for-woocommerce' ), __( 'No time or environment rule stops the recording.', 'mouseplayer-for-woocommerce' ), false );
 	}
@@ -183,19 +183,26 @@ class MousePlayer_WC_Health {
 				);
 			}
 		}
+		$on_off = function ( $value ) {
+			return $value ? __( 'on', 'mouseplayer-for-woocommerce' ) : __( 'off', 'mouseplayer-for-woocommerce' );
+		};
+		$days   = (int) $s['link_retention'];
+		// Label, value shown in the admin language, value for the copied report (English, as WordPress expects).
 		$extra = array(
-			'mp_env'     => array( __( 'Environment', 'mouseplayer-for-woocommerce' ), wp_get_environment_type() . ( ! empty( $s['production_only'] ) ? ' (production only)' : '' ) ),
-			'mp_until'   => array( __( 'Record until', 'mouseplayer-for-woocommerce' ), '' !== (string) $s['record_until'] ? (string) $s['record_until'] : '-' ),
-			'mp_signals' => array( __( 'Browser signals', 'mouseplayer-for-woocommerce' ), 'GPC ' . (int) $s['respect_gpc'] . ', DNT ' . (int) $s['respect_dnt'] . ', bots ' . (int) $s['skip_bots'] ),
-			'mp_types'   => array( __( 'Excluded content types', 'mouseplayer-for-woocommerce' ), $s['exclude_post_types'] ? implode( ', ', (array) $s['exclude_post_types'] ) : '-' ),
-			'mp_cats'    => array( __( 'Excluded product categories', 'mouseplayer-for-woocommerce' ), (string) count( (array) $s['exclude_product_cats'] ) ),
-			'mp_links'   => array( __( 'Orders linked with recordings', 'mouseplayer-for-woocommerce' ), ! empty( $s['link_orders'] ) ? (int) $s['link_retention'] . ' days' : 'off' ),
-			'mp_daily'   => array( __( 'Daily check', 'mouseplayer-for-woocommerce' ), ! empty( $s['daily_check'] ) ? 'on' : 'off' ),
+			'mp_env'     => array( __( 'Environment', 'mouseplayer-for-woocommerce' ), wp_get_environment_type() . ( ! empty( $s['production_only'] ) ? ' (' . __( 'record only on the production site', 'mouseplayer-for-woocommerce' ) . ')' : '' ), wp_get_environment_type() . ( ! empty( $s['production_only'] ) ? ' (production only)' : '' ) ),
+			'mp_until'   => array( __( 'Record until', 'mouseplayer-for-woocommerce' ), '' !== (string) $s['record_until'] ? (string) $s['record_until'] : '-', '' !== (string) $s['record_until'] ? (string) $s['record_until'] : '-' ),
+			'mp_signals' => array( __( 'Browser signals', 'mouseplayer-for-woocommerce' ), 'Global Privacy Control: ' . $on_off( ! empty( $s['respect_gpc'] ) ) . ', Do Not Track: ' . $on_off( ! empty( $s['respect_dnt'] ) ) . ', ' . __( 'Skip bots', 'mouseplayer-for-woocommerce' ) . ': ' . $on_off( ! empty( $s['skip_bots'] ) ), 'GPC ' . (int) $s['respect_gpc'] . ', DNT ' . (int) $s['respect_dnt'] . ', bots ' . (int) $s['skip_bots'] ),
+			'mp_types'   => array( __( 'Excluded content types', 'mouseplayer-for-woocommerce' ), $s['exclude_post_types'] ? implode( ', ', (array) $s['exclude_post_types'] ) : '-', $s['exclude_post_types'] ? implode( ', ', (array) $s['exclude_post_types'] ) : '-' ),
+			'mp_cats'    => array( __( 'Excluded product categories', 'mouseplayer-for-woocommerce' ), number_format_i18n( count( (array) $s['exclude_product_cats'] ) ), (string) count( (array) $s['exclude_product_cats'] ) ),
+			/* translators: %s: number of days. */
+			'mp_links'   => array( __( 'Orders linked with recordings', 'mouseplayer-for-woocommerce' ), ! empty( $s['link_orders'] ) ? sprintf( _n( '%s day', '%s days', $days, 'mouseplayer-for-woocommerce' ), number_format_i18n( $days ) ) : $on_off( false ), ! empty( $s['link_orders'] ) ? $days . ' days' : 'off' ),
+			'mp_daily'   => array( __( 'Daily check', 'mouseplayer-for-woocommerce' ), $on_off( ! empty( $s['daily_check'] ) ), ! empty( $s['daily_check'] ) ? 'on' : 'off' ),
 		);
-		foreach ( $extra as $key => $pair ) {
+		foreach ( $extra as $key => $triple ) {
 			$fields[ $key ] = array(
-				'label' => $pair[0],
-				'value' => $pair[1],
+				'label' => $triple[0],
+				'value' => $triple[1],
+				'debug' => $triple[2],
 			);
 		}
 		$info['mouseplayer-for-woocommerce'] = array(

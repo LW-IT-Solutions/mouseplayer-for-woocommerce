@@ -52,7 +52,7 @@ class MousePlayer_WC_Inspector {
 			return $on;
 		}
 		$on = false;
-		if ( is_admin() || wp_doing_ajax() || ! isset( $_GET[ self::PARAM ] ) || ! function_exists( 'wp_get_current_user' ) || ! self::allowed() ) {
+		if ( is_admin() || wp_doing_ajax() || ! isset( $_GET[ self::PARAM ] ) || ! is_string( $_GET[ self::PARAM ] ) || ! function_exists( 'wp_get_current_user' ) || ! self::allowed() ) {
 			return $on;
 		}
 		$on = (bool) wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET[ self::PARAM ] ) ), 'mouseplayer_wc_inspect' );
@@ -156,6 +156,9 @@ class MousePlayer_WC_Inspector {
 				'roles'      => __( 'Shop elements found', 'mouseplayer-for-woocommerce' ),
 				'copy'       => __( 'Copy report', 'mouseplayer-for-woocommerce' ),
 				'copied'     => __( 'Copied', 'mouseplayer-for-woocommerce' ),
+				'copyFailed' => __( 'Copying is not allowed here. Select the text of the inspector and copy it with Ctrl+C.', 'mouseplayer-for-woocommerce' ),
+				'no_roles'   => __( 'None found on this page.', 'mouseplayer-for-woocommerce' ),
+				'roles_off'  => __( 'Off: the shop elements are not marked (setting "Mark the shop elements for MousePlayer").', 'mouseplayer-for-woocommerce' ),
 				'settings'   => __( 'Settings', 'mouseplayer-for-woocommerce' ),
 			),
 		);

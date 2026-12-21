@@ -6,7 +6,12 @@
 	"category": "design",
 	"icon": "hidden",
 	"description": "Everything inside this block appears as asterisks in MousePlayer recordings. Visitors see it normally.",
-	"keywords": [ "mask", "privacy", "session replay", "mouseplayer" ],
+	"keywords": [
+		"mask",
+		"privacy",
+		"session replay",
+		"mouseplayer"
+	],
 	"textdomain": "mouseplayer-for-woocommerce",
 	"attributes": {
 		"ignoreTyping": {
@@ -16,7 +21,10 @@
 	},
 	"supports": {
 		"html": false,
-		"align": [ "wide", "full" ],
+		"align": [
+			"wide",
+			"full"
+		],
 		"color": {
 			"background": true,
 			"text": true
@@ -27,5 +35,18 @@
 		}
 	},
 	"editorScript": "mouseplayer-wc-blocks",
-	"editorStyle": "mouseplayer-wc-editor"
+	"editorStyle": "mouseplayer-wc-editor",
+	"example": {
+		"attributes": {
+			"ignoreTyping": false
+		},
+		"innerBlocks": [
+			{
+				"name": "core/paragraph",
+				"attributes": {
+					"content": "Alex Example, 12 Example Street"
+				}
+			}
+		]
+	}
 }

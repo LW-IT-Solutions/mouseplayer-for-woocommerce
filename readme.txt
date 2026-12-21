@@ -4,7 +4,7 @@ Tags: woocommerce, session replay, heatmaps, conversion funnel, analytics
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.4.0
+Stable tag: 1.5.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -14,13 +14,13 @@ Session replay and heatmaps for WooCommerce: consent, masked checkout, the ecomm
 
 [MousePlayer](https://www.mouseplayer.com/) records how visitors use a website and lets you watch the sessions back, with heatmaps, funnels and a timeline of what happened. This plugin connects a WooCommerce shop to MousePlayer without editing the theme, and brings the recordings to where you work: open an order and watch the visit that led to it.
 
-**Highlights of 1.4.0**
+**Highlights**
 
 * **Watch the recording of an order.** Optional: the order, the order list (column and filter) and the order preview show "Watch the recording". The link is removed after a retention you choose and is part of the WordPress personal data export and erasure.
 * **Page inspector** in the admin bar: why a page is recorded or not, what this browser would do, which events and context a visitor's visit sends, and what is masked, highlighted on the page. A dry run: nothing is loaded from MousePlayer and nothing is sent.
 * **Checkout insight:** shipping and payment choice, checkout errors (field names only) and the checkout sections as MousePlayer steps, so you see where buyers stop.
 * **Rules that work with any page cache:** content types, product categories, production only, an end date, Global Privacy Control, Do Not Track, bots, and an opt-out button for visitors.
-* **Presets, change log with undo, search, keyboard save** and a record of processing draft (Art. 30 GDPR) that follows your settings.
+* **Presets, change log with old and new values, undo (also of a reset), search, keyboard save** and a record of processing draft (Art. 30 GDPR) that follows your settings.
 
 **What the plugin does**
 
@@ -77,7 +77,7 @@ You are responsible for a legal basis for this processing (usually the visitor's
 
 = How to use =
 
-* WooCommerce > MousePlayer starts with the setup score, the setup steps (until all four are done) and the Status card: tiles for connection, consent, privacy and shop events, a list of what is set up, the "Check connection" button, the latest recordings (with an API key, on click) and a diagram of where data goes. "Presets" applies a tested combination (Maximum privacy, Balanced, Full insight) after showing what changes. Below, each settings section is a card that can be collapsed; "Search settings" filters the rows, "Save Changes" (or Ctrl+S / Cmd+S) saves all of them, and the save bar names the unsaved changes.
+* WooCommerce > MousePlayer starts with the setup score, the setup steps (until all four are done) and the Status card: tiles for connection, consent, privacy and shop events, a list of what is set up, the "Check connection" button, the latest recordings (with an API key, on click) and a diagram of where data goes. "Presets" applies a tested combination (Maximum privacy, Balanced, Full insight) after showing what changes. Below, each settings section is a card that can be collapsed; "Search settings" (shortcut /) filters the rows, "Save Changes" (or Ctrl+S / Cmd+S) saves all of them, and the save bar names the unsaved changes.
 * Connection: "Record sessions on this shop" switches tracking on, "Channel ID" connects the project; you can paste the whole MousePlayer snippet and only the Channel ID is kept. "API key (optional)" takes a read-only key (mp_ro_…) of a Business or Enterprise plan. Then "Check connection" tests whether the MousePlayer script is reachable and, with a key, confirms the project, its domain and the latest recording.
 * Consent: choose "How consent is given"; with the blocking option also pick the "Consent tool". The time line under the options shows when the script loads and when recording starts.
 * Privacy: "Do not record" lists the roles that are never recorded, "Masking" switches the masked pages and the recording of typing, "More masking" masks reviewer names and search fields, "Mask by CSS selector" takes one selector per line, "Browser signals" decides about Global Privacy Control, Do Not Track and bots, "Customer accounts" links recordings of logged-in customers with a pseudonym.
@@ -86,7 +86,7 @@ You are responsible for a legal basis for this processing (usually the visitor's
 * Shop events: "Events" switches the six funnel events, "More events" switches `view_cart` and `remove_from_cart`, "Checkout events" and "Browsing events" switch the optional events, "Counts as a purchase" picks the order statuses, "Data sent with events" decides whether prices, the page context and the element selectors are sent.
 * Domain verification: paste the "Verification token" only if MousePlayer asks you to verify the domain (pasting the whole meta element works too).
 * Testing: "Browser console" logs what the plugin hands to MousePlayer, for a test in a private window.
-* Tools: copy the setup summary for a support request, the change log with "Undo the last save", the record of processing (copy or download), the snippet preview, the Content Security Policy sources, the settings as WP-CLI commands, export, import or reset the settings.
+* Tools: copy the setup summary for a support request, the change log (open an entry for the old and new values) with "Undo the last save", the record of processing (copy or download), the snippet preview, the Content Security Policy sources, the settings as WP-CLI commands, export, import (paste or read a file) or reset the settings.
 * On the shop: the admin bar item "MousePlayer" has "Inspect this page", "Do not record this page" and "Exclude this browser".
 * Orders: the MousePlayer box, the column "Recording", the filter "With recording" and the order preview.
 * In the block editor: the blocks "Masked content", "MousePlayer opt-out" and "MousePlayer privacy link", the switch "Mask in MousePlayer recordings" under Advanced of every block, and the panel "MousePlayer" with "Do not record this page" in the document settings (a box in the classic editor). In the lists of pages, posts and products: bulk actions and an optional column.
@@ -158,16 +158,33 @@ Use MousePlayer > Inspect this page in the admin bar for a dry run, or switch on
 == Screenshots ==
 
 1. Setup score, setup steps and the status with the connection check and the diagram of where data goes.
-2. Consent options with the time line, and privacy with masking preview and excluded paths.
+2. Consent options with the time line, and privacy with the masking preview.
 3. Shop events with the funnel, purchase statuses and the example of the data sent.
 4. Block editor: the block "Masked content", a paragraph with "Mask in MousePlayer recordings" and the privacy link block.
 5. Dashboard widget with the setup score.
 6. Page inspector in the admin bar: why a page is recorded and what a visit sends.
 7. Order list with the column "Recording" and the filter.
 8. Presets with the number of settings each one changes.
-9. Tools: setup summary, change log with undo and the record of processing.
+9. Tools: setup summary, change log with old and new values and undo, and the record of processing.
 
 == Changelog ==
+
+= 1.5.0 =
+* Change log: each save can be opened and shows the old and the new value of every changed setting. A reset is logged, so "Undo the last save" brings the settings back (the API key is not kept).
+* Masking preview: also lists reviewer names, typing in search fields and the number of own CSS selectors, and follows these fields.
+* Import: an exported file can be read in the browser (nothing is uploaded); empty input and invalid JSON get their own message.
+* Settings page: setup steps lead to the first field of their section, "/" moves to the settings search, the search result uses the plural forms of every language, unsaved changes are marked in the browser tab, the connection check explains why it is not available without a Channel ID, event switches are named "Event …" in the change log and the save bar, the section bar no longer lets text shine through.
+* Accessibility: descriptions are linked with their fields, links that open in a new tab say so to screen readers, unique IDs for the buttons and security fields of the page, Cmd+S named next to Ctrl+S, the setup score of the dashboard widget is read as a sentence, the version is labelled.
+* Product categories: subcategories show their parent, up to 500 categories, product counts for screen readers.
+* Setup notice: the X hides it for good, like the link.
+* Inspector: copying shows an error if the browser does not allow it; Esc returns the focus to its button also when it opened by itself; empty states for shop elements; the same bot list as the loader (also GoogleOther and Google-InspectionTool); Do Not Track "yes" counts as in the loader.
+* Opt-out button: if the browser blocks the local storage, the box says so instead of a button that cannot keep the choice; a note without JavaScript.
+* Latest recordings: a failed request shows a message.
+* Site Health: Info shows translated values (the copied report stays in English); a failed daily check is "recommended", not "critical".
+* Blocks have previews in the inserter; the opt-out block uses the privacy icon.
+* Robustness: form and query values that are not text are ignored, texts are cut without breaking multibyte characters, CookieYes is detected by its class as well.
+* Latest recordings need the same right as the pages that show them (manage_options).
+* Author URI points to the author's site.
 
 = 1.4.0 =
 * Orders and recordings (off by default): the session ID of the checkout is stored with the order; order box, order list column, filter and order preview link to the replay. Retention clean-up, personal data export and erasure, action mouseplayer_wc_order_linked.
@@ -244,6 +261,9 @@ Use MousePlayer > Inspect this page in the admin bar for a dry run, or switch on
 * Excluded roles, status box, connection check with optional API key, domain verification, privacy policy text and privacy link shortcode.
 
 == Upgrade Notice ==
+
+= 1.5.0 =
+Change log with old and new values, undo after a reset, file import, clearer masking preview and many accessibility fixes. Nothing new is sent to MousePlayer.
 
 = 1.4.0 =
 Orders linked with their recording, page inspector, cache-safe rules and browser signals, presets with undo. New data flows are off until you switch them on; Global Privacy Control is now respected before the script loads, and reviewer names are masked.

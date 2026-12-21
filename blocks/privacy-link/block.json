@@ -6,7 +6,12 @@
 	"category": "widgets",
 	"icon": "shield",
 	"description": "A link to the MousePlayer page that shows visitors the data recorded about their browser. Same as the shortcode [mouseplayer_privacy_link]; for the privacy policy.",
-	"keywords": [ "privacy", "gdpr", "session replay", "mouseplayer" ],
+	"keywords": [
+		"privacy",
+		"gdpr",
+		"session replay",
+		"mouseplayer"
+	],
 	"textdomain": "mouseplayer-for-woocommerce",
 	"attributes": {
 		"text": {
@@ -28,5 +33,10 @@
 		}
 	},
 	"editorScript": "mouseplayer-wc-blocks",
-	"editorStyle": "mouseplayer-wc-editor"
+	"editorStyle": "mouseplayer-wc-editor",
+	"example": {
+		"attributes": {
+			"text": ""
+		}
+	}
 }

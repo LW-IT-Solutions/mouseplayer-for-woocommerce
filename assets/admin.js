@@ -66,6 +66,26 @@
 			mask.classList.toggle( 'mask-cart', flag( 'mask_cart' ) );
 			mask.classList.toggle( 'ignore-typing', flag( 'ignore_typing' ) );
 		}
+		var more = d.getElementById( 'mouseplayer-wc-mask-more' );
+		if ( more ) {
+			var items = more.querySelectorAll( 'li[data-need]' );
+			for ( var m = 0; m < items.length; m++ ) {
+				var need = items[ m ].getAttribute( 'data-need' );
+				if ( 'mask_selectors' === need ) {
+					var area = d.getElementById( 'mouseplayer_wc_mask_selectors' );
+					var lines = area ? area.value.split( /\r?\n/ ).filter( function ( l ) {
+						return l.trim() !== '';
+					} ).length : 0;
+					items[ m ].hidden = ! lines;
+					var span = items[ m ].querySelector( 'span:not(.dashicons)' );
+					if ( span && items[ m ].getAttribute( 'data-text' ) ) {
+						span.textContent = items[ m ].getAttribute( 'data-text' ).replace( '%s', Math.min( lines, 30 ) );
+					}
+				} else {
+					items[ m ].hidden = ! flag( need );
+				}
+			}
+		}
 		var load = d.getElementById( 'mouseplayer-wc-payload' );
 		if ( load ) {
 			load.classList.toggle( 'send-value', flag( 'send_value' ) );
@@ -110,7 +130,7 @@
 		if ( /^mouseplayer_wc_ev_/.test( e.target.id || '' ) ) {
 			funnel();
 		}
-		if ( /^mouseplayer_wc_(mask_checkout|mask_cart|ignore_typing|send_value|send_context)$/.test( e.target.id || '' ) ) {
+		if ( /^mouseplayer_wc_(mask_checkout|mask_cart|ignore_typing|send_value|send_context|mask_reviews|ignore_search_typing|mask_selectors)$/.test( e.target.id || '' ) ) {
 			previews();
 		}
 		if ( e.target.closest && e.target.closest( '.mouseplayer-wc-role' ) ) {
@@ -122,6 +142,10 @@
 	timeline();
 	previews();
 	roles();
+	var selectorArea = d.getElementById( 'mouseplayer_wc_mask_selectors' );
+	if ( selectorArea ) {
+		selectorArea.addEventListener( 'input', previews );
+	}
 
 	// A click on a funnel step switches its checkbox (buttons are disabled without JavaScript).
 	var bars = d.querySelectorAll( '.mouseplayer-wc-funnel li[data-step] button' );
@@ -409,6 +433,9 @@
 			if ( ! dirty ) {
 				dirty = true;
 				settingsForm.classList.add( 'is-dirty' );
+				if ( d.title.indexOf( '• ' ) !== 0 ) {
+					d.title = '• ' + d.title;
+				}
 				if ( saveState ) {
 					saveState.textContent = txt.unsaved || '';
 				}
@@ -638,6 +665,9 @@
 		if ( ! keys.length ) {
 			dirty = false;
 			settingsForm.classList.remove( 'is-dirty' );
+			if ( d.title.indexOf( '• ' ) === 0 ) {
+				d.title = d.title.slice( 2 );
+			}
 			saveState.textContent = txt.saved || '';
 			return;
 		}
@@ -693,7 +723,8 @@
 		}
 		d.body.classList.toggle( 'mouseplayer-wc-searching', !! q );
 		if ( searchResult ) {
-			searchResult.textContent = q ? ( found ? ( txt.found || '%d' ).replace( '%d', found ) : txt.notFound || '' ) : '';
+			var foundText = Array.isArray( txt.found ) ? ( txt.found[ found ] || txt.found[ txt.found.length - 1 ] ) : String( txt.found || '' ).replace( '%d', found );
+			searchResult.textContent = q ? ( found ? foundText : txt.notFound || '' ) : '';
 		}
 	}
 	if ( search ) {
@@ -780,7 +811,44 @@
 		target.classList.remove( 'mouseplayer-wc-pulse' );
 		void target.offsetWidth;
 		target.classList.add( 'mouseplayer-wc-pulse' );
+		// Setup steps lead to the first field of their section, so that typing can start at once.
+		if ( a.closest( '.mouseplayer-wc-steps' ) && target.classList.contains( 'mouseplayer-wc-section' ) ) {
+			var field = target.querySelector( 'input:not([type=hidden]):not([disabled]), select, textarea' );
+			if ( field ) {
+				window.setTimeout( function () {
+					field.focus( { preventScroll: true } );
+				}, 0 );
+			}
+		}
 	} );
+
+	// "/" moves to the search field (not while typing in a field).
+	d.addEventListener( 'keydown', function ( e ) {
+		var tag = e.target && e.target.tagName ? e.target.tagName : '';
+		if ( '/' === e.key && search && ! e.ctrlKey && ! e.metaKey && ! e.altKey && ! /^(INPUT|TEXTAREA|SELECT)$/.test( tag ) && ! ( e.target && e.target.isContentEditable ) && ! d.querySelector( '.mouseplayer-wc-modal' ) ) {
+			e.preventDefault();
+			search.focus();
+		}
+	} );
+
+	// Import: read an exported file in this browser and put its content into the field (nothing is uploaded).
+	var importFile = d.getElementById( 'mouseplayer-wc-import-file' );
+	var importArea = d.getElementById( 'mouseplayer-wc-import-json' );
+	if ( importFile && importArea && window.FileReader ) {
+		importFile.parentNode.hidden = false;
+		importFile.addEventListener( 'change', function () {
+			var file = importFile.files && importFile.files[ 0 ];
+			if ( ! file || file.size > 200000 ) {
+				return;
+			}
+			var reader = new window.FileReader();
+			reader.onload = function () {
+				importArea.value = String( reader.result || '' );
+				importArea.focus();
+			};
+			reader.readAsText( file );
+		} );
+	}
 
 	// ---------------------------------------------------------------
 	// Download a text area as a file (record of processing).

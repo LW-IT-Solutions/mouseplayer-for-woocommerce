@@ -16,7 +16,8 @@
 
 	var SRC = 'https://www.mouseplayer.com/mp.js';
 	var OPT_OUT = 'mouseplayer_wc_opt_out';
-	var BOTS = /bot\b|bot\/|crawl|spider|slurp|headless|lighthouse|pagespeed|ptst\/|facebookexternalhit|embedly|preview|semrush|ahrefs|mj12|petalbot|bingpreview|python-requests|curl\/|wget\//i;
+	// Keep in step with assets/inspector.js.
+	var BOTS = /bot\b|bot\/|crawl|spider|slurp|headless|lighthouse|pagespeed|ptst\/|facebookexternalhit|embedly|preview|semrush|ahrefs|mj12|petalbot|bingpreview|googleother|google-inspectiontool|python-requests|curl\/|wget\//i;
 	var cfg = w.mouseplayerWcLoader || {};
 	var state = { reason: '', loaded: false };
 

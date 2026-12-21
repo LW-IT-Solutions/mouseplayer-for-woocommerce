@@ -3,12 +3,12 @@
  * Plugin Name:       MousePlayer for WooCommerce
  * Plugin URI:        https://github.com/LW-IT-Solutions/mouseplayer-for-woocommerce
  * Description:       Session replay and heatmaps from MousePlayer for WooCommerce, with consent handling, masking of checkout and account pages, and the six ecommerce funnel events.
- * Version:           1.4.0
+ * Version:           1.5.0
  * Requires at least: 6.5
  * Requires PHP:      7.4
  * Requires Plugins:  woocommerce
  * Author:            LW IT Solutions
- * Author URI:        https://www.mouseplayer.com/
+ * Author URI:        https://www.lukaswojcik.com
  * License:           GPLv2 or later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:       mouseplayer-for-woocommerce
@@ -22,7 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'MOUSEPLAYER_WC_VERSION', '1.4.0' );
+define( 'MOUSEPLAYER_WC_VERSION', '1.5.0' );
 define( 'MOUSEPLAYER_WC_FILE', __FILE__ );
 define( 'MOUSEPLAYER_WC_PATH', plugin_dir_path( __FILE__ ) );
 define( 'MOUSEPLAYER_WC_URL', plugin_dir_url( __FILE__ ) );
@@ -38,6 +38,27 @@ define( 'MOUSEPLAYER_WC_SKIP_META', '_mouseplayer_wc_skip' );
  */
 function mouseplayer_wc_site_url( $path ) {
 	return 'https://www.mouseplayer.com' . $path;
+}
+
+/**
+ * Hidden text for links that open in a new tab, for screen readers.
+ *
+ * @return string HTML: a screen reader text, escaped.
+ */
+function mouseplayer_wc_new_tab() {
+	return '<span class="screen-reader-text"> ' . esc_html__( '(opens in a new tab)', 'mouseplayer-for-woocommerce' ) . '</span>';
+}
+
+/**
+ * Link that opens in a new tab, with the hidden note for screen readers.
+ *
+ * @param string $url   Address.
+ * @param string $text  Link text (plain text).
+ * @param string $css_class Optional class.
+ * @return string Escaped HTML.
+ */
+function mouseplayer_wc_ext_link( $url, $text, $css_class = '' ) {
+	return '<a' . ( '' !== $css_class ? ' class="' . esc_attr( $css_class ) . '"' : '' ) . ' href="' . esc_url( $url ) . '" target="_blank" rel="noopener">' . esc_html( $text ) . mouseplayer_wc_new_tab() . '</a>';
 }
 
 require_once MOUSEPLAYER_WC_PATH . 'includes/class-mouseplayer-wc-connection.php';

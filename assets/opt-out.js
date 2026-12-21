@@ -18,6 +18,17 @@
 		}
 	}
 
+	// Some browsers block the local storage (for example with all site data blocked); then the choice cannot be kept.
+	function canStore() {
+		try {
+			w.localStorage.setItem( KEY + '_test', '1' );
+			w.localStorage.removeItem( KEY + '_test' );
+			return true;
+		} catch ( e ) {
+			return false;
+		}
+	}
+
 	function paint( box ) {
 		var out = isOut();
 		var button = box.querySelector( 'button' );
@@ -54,6 +65,13 @@
 			( function ( box ) {
 				var button = box.querySelector( 'button' );
 				if ( ! button ) {
+					return;
+				}
+				if ( ! canStore() ) {
+					var status = box.querySelector( '.mouseplayer-wc-opt-out-status' );
+					if ( status ) {
+						status.textContent = box.getAttribute( 'data-no-storage' ) || '';
+					}
 					return;
 				}
 				button.hidden = false;

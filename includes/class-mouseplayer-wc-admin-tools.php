@@ -154,7 +154,7 @@ class MousePlayer_WC_Admin_Tools {
 	 */
 	public static function bulk_notice() {
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Only shows the result of a bulk action WordPress has verified.
-		if ( empty( $_GET['mouseplayer_wc_bulk'] ) || ! isset( $_GET['mouseplayer_wc_n'] ) ) {
+		if ( empty( $_GET['mouseplayer_wc_bulk'] ) || ! is_string( $_GET['mouseplayer_wc_bulk'] ) || ! isset( $_GET['mouseplayer_wc_n'] ) || ! is_scalar( $_GET['mouseplayer_wc_n'] ) ) {
 			return;
 		}
 		$kind = sanitize_key( wp_unslash( $_GET['mouseplayer_wc_bulk'] ) );
@@ -304,8 +304,15 @@ class MousePlayer_WC_Admin_Tools {
 		}
 		check_admin_referer( 'mouseplayer_wc_import' );
 		// The JSON is decoded and every value then goes through the sanitize callback of the settings.
-		$raw    = isset( $_POST['mouseplayer_wc_json'] ) ? sanitize_textarea_field( wp_unslash( $_POST['mouseplayer_wc_json'] ) ) : '';
-		$result = '' === $raw ? new WP_Error( 'mouseplayer_wc_import', __( 'Paste the exported settings first.', 'mouseplayer-for-woocommerce' ) ) : self::import_data( json_decode( $raw, true ) );
+		$raw = isset( $_POST['mouseplayer_wc_json'] ) && is_string( $_POST['mouseplayer_wc_json'] ) ? sanitize_textarea_field( wp_unslash( $_POST['mouseplayer_wc_json'] ) ) : '';
+		if ( '' === trim( $raw ) ) {
+			self::back( 'import_empty' );
+		}
+		$data = json_decode( $raw, true );
+		if ( null === $data ) {
+			self::back( 'import_json' );
+		}
+		$result = self::import_data( $data );
 		self::back( is_wp_error( $result ) ? 'import_failed' : 'imported' );
 	}
 
@@ -325,6 +332,8 @@ class MousePlayer_WC_Admin_Tools {
 	 * Delete settings, API key and the last check.
 	 */
 	public static function reset_all() {
+		// Log the reset, so that "Undo the last save" brings the settings back (the API key is not kept).
+		MousePlayer_WC_History::changed( mouseplayer_wc_get_settings(), mouseplayer_wc_defaults() );
 		delete_option( MOUSEPLAYER_WC_OPTION );
 		delete_option( MOUSEPLAYER_WC_KEY_OPTION );
 		delete_transient( MousePlayer_WC_Settings::CHECK_KEY );
@@ -339,6 +348,8 @@ class MousePlayer_WC_Admin_Tools {
 		$texts = array(
 			'imported'      => array( 'success', __( 'Settings imported.', 'mouseplayer-for-woocommerce' ) ),
 			'import_failed' => array( 'error', __( 'The settings could not be imported. Paste the complete content of an exported file.', 'mouseplayer-for-woocommerce' ) ),
+			'import_empty'  => array( 'error', __( 'Paste the exported settings first.', 'mouseplayer-for-woocommerce' ) ),
+			'import_json'   => array( 'error', __( 'The pasted text is not valid JSON. Paste the complete content of an exported file, from { to }.', 'mouseplayer-for-woocommerce' ) ),
 			'reset'         => array( 'success', __( 'All settings were reset. Tracking is off.', 'mouseplayer-for-woocommerce' ) ),
 		);
 		if ( isset( $texts[ $code ] ) ) {
@@ -366,10 +377,12 @@ class MousePlayer_WC_Admin_Tools {
 			return;
 		}
 		$hide = wp_nonce_url( add_query_arg( 'action', 'mouseplayer_wc_hide_notice', admin_url( 'admin-post.php' ) ), 'mouseplayer_wc_hide_notice' );
-		echo '<div class="notice notice-info"><p><strong>' . esc_html__( 'MousePlayer for WooCommerce is active.', 'mouseplayer-for-woocommerce' ) . '</strong> ';
+		echo '<div class="notice notice-info is-dismissible mouseplayer-wc-setup-notice" data-hide="' . esc_url( $hide ) . '"><p><strong>' . esc_html__( 'MousePlayer for WooCommerce is active.', 'mouseplayer-for-woocommerce' ) . '</strong> ';
 		echo esc_html__( 'Nothing is recorded until you connect your MousePlayer project and switch tracking on.', 'mouseplayer-for-woocommerce' ) . '</p><p>';
 		echo '<a class="button button-primary" href="' . esc_url( admin_url( 'admin.php?page=' . MousePlayer_WC_Settings::PAGE_SLUG ) ) . '">' . esc_html__( 'Set up MousePlayer', 'mouseplayer-for-woocommerce' ) . '</a> ';
 		echo '<a class="button-link" href="' . esc_url( $hide ) . '">' . esc_html__( 'Hide this notice', 'mouseplayer-for-woocommerce' ) . '</a></p></div>';
+		// The X of the notice hides it for good as well (same nonce-protected address as the link).
+		wp_print_inline_script_tag( "document.addEventListener('click',function(e){var b=e.target&&e.target.closest?e.target.closest('.mouseplayer-wc-setup-notice .notice-dismiss'):null;if(b&&window.fetch){window.fetch(b.closest('.mouseplayer-wc-setup-notice').getAttribute('data-hide'),{credentials:'same-origin'});}});" );
 	}
 
 	/**
@@ -418,7 +431,8 @@ class MousePlayer_WC_Admin_Tools {
 			}
 		}
 		echo '<div class="mouseplayer-wc-dash mouseplayer-wc-dash-' . esc_attr( $level[0] ) . '">';
-		echo '<div class="mouseplayer-wc-dash-ring" style="' . esc_attr( '--mp-score:' . $score ) . '"><strong>' . esc_html( (string) $score ) . '</strong><span>/100</span></div>';
+		/* translators: %d: setup score from 0 to 100. */
+		echo '<div class="mouseplayer-wc-dash-ring" style="' . esc_attr( '--mp-score:' . $score ) . '"><strong aria-hidden="true">' . esc_html( (string) $score ) . '</strong><span aria-hidden="true">/100</span><span class="screen-reader-text">' . esc_html( sprintf( __( 'Setup score %d of 100', 'mouseplayer-for-woocommerce' ), $score ) ) . '</span></div>';
 		echo '<div class="mouseplayer-wc-dash-text"><p class="mouseplayer-wc-dash-word">' . esc_html( $level[1] ) . '</p><ul>';
 		echo '<li>' . esc_html( ! empty( $s['enabled'] ) && '' !== (string) $s['channel_id'] ? __( 'Tracking is on', 'mouseplayer-for-woocommerce' ) : __( 'Tracking is off', 'mouseplayer-for-woocommerce' ) ) . '</li>';
 		/* translators: 1: number of funnel steps switched on, 2: number of funnel steps. */
@@ -440,7 +454,7 @@ class MousePlayer_WC_Admin_Tools {
 		echo '</div></div>';
 		MousePlayer_WC_Replay::recordings_box( $s );
 		echo '<p class="mouseplayer-wc-dash-links"><a class="button" href="' . esc_url( admin_url( 'admin.php?page=' . MousePlayer_WC_Settings::PAGE_SLUG ) ) . '">' . esc_html__( 'Open settings', 'mouseplayer-for-woocommerce' ) . '</a> ';
-		echo '<a href="' . esc_url( mouseplayer_wc_site_url( '/' ) ) . '" target="_blank" rel="noopener">' . esc_html__( 'Open MousePlayer', 'mouseplayer-for-woocommerce' ) . '<span class="screen-reader-text"> ' . esc_html__( '(opens in a new tab)', 'mouseplayer-for-woocommerce' ) . '</span></a></p>';
+		echo wp_kses_post( mouseplayer_wc_ext_link( mouseplayer_wc_site_url( '/' ), __( 'Open MousePlayer', 'mouseplayer-for-woocommerce' ) ) ) . '</p>';
 	}
 
 	// ------------------------------------------------------------------
@@ -561,7 +575,7 @@ class MousePlayer_WC_Admin_Tools {
 	 * @param WP_Post $post    Post.
 	 */
 	public static function save_skip( $post_id, $post ) {
-		if ( ! isset( $_POST['mouseplayer_wc_skip_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['mouseplayer_wc_skip_nonce'] ) ), 'mouseplayer_wc_skip' ) ) {
+		if ( ! isset( $_POST['mouseplayer_wc_skip_nonce'] ) || ! is_string( $_POST['mouseplayer_wc_skip_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['mouseplayer_wc_skip_nonce'] ) ), 'mouseplayer_wc_skip' ) ) {
 			return;
 		}
 		if ( ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) || wp_is_post_revision( $post_id ) || ! in_array( $post->post_type, self::skip_types(), true ) || ! current_user_can( 'edit_post', $post_id ) ) {
@@ -607,8 +621,8 @@ class MousePlayer_WC_Admin_Tools {
 		if ( plugin_basename( MOUSEPLAYER_WC_FILE ) !== $file ) {
 			return $links;
 		}
-		$links[] = '<a href="' . esc_url( mouseplayer_wc_site_url( '/' ) ) . '" target="_blank" rel="noopener">' . esc_html__( 'MousePlayer', 'mouseplayer-for-woocommerce' ) . '</a>';
-		$links[] = '<a href="' . esc_url( mouseplayer_wc_site_url( '/en/company/privacy-policy' ) ) . '" target="_blank" rel="noopener">' . esc_html__( 'Privacy policy', 'mouseplayer-for-woocommerce' ) . '</a>';
+		$links[] = mouseplayer_wc_ext_link( mouseplayer_wc_site_url( '/' ), __( 'MousePlayer', 'mouseplayer-for-woocommerce' ) );
+		$links[] = mouseplayer_wc_ext_link( mouseplayer_wc_site_url( '/en/company/privacy-policy' ), __( 'Privacy policy', 'mouseplayer-for-woocommerce' ) );
 		return $links;
 	}
 }

@@ -116,7 +116,7 @@ class MousePlayer_WC_Replay {
 		if ( ! check_ajax_referer( 'mouseplayer_wc_session', 'nonce', false ) ) {
 			wp_send_json_error( null, 403 );
 		}
-		$session = isset( $_POST['session'] ) ? sanitize_text_field( wp_unslash( $_POST['session'] ) ) : '';
+		$session = isset( $_POST['session'] ) && is_string( $_POST['session'] ) ? sanitize_text_field( wp_unslash( $_POST['session'] ) ) : '';
 		if ( ! preg_match( '/^[A-Za-z0-9_-]{8,64}$/', $session ) || ! function_exists( 'WC' ) || ! WC()->session || ! WC()->session->has_session() ) {
 			wp_send_json_error( null, 400 );
 		}
@@ -237,7 +237,7 @@ class MousePlayer_WC_Replay {
 		}
 		/* translators: %s: order number. */
 		$label = sprintf( __( 'Watch the recording of order %s', 'mouseplayer-for-woocommerce' ), $order->get_order_number() );
-		echo '<a class="mouseplayer-wc-play" href="' . esc_url( $url ) . '" target="_blank" rel="noopener" title="' . esc_attr( $label ) . '"><span class="dashicons dashicons-controls-play" aria-hidden="true"></span><span class="screen-reader-text">' . esc_html( $label ) . '</span></a>';
+		echo '<a class="mouseplayer-wc-play" href="' . esc_url( $url ) . '" target="_blank" rel="noopener" title="' . esc_attr( $label ) . '"><span class="dashicons dashicons-controls-play" aria-hidden="true"></span><span class="screen-reader-text">' . esc_html( $label ) . '</span><span class="screen-reader-text"> ' . esc_html__( '(opens in a new tab)', 'mouseplayer-for-woocommerce' ) . '</span></a>';
 	}
 
 	/**
@@ -248,7 +248,7 @@ class MousePlayer_WC_Replay {
 	private static function filter_value() {
 		// Read-only list filter of the order screen, like the other filters there.
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		$value = isset( $_GET['mouseplayer_wc_recording'] ) ? sanitize_key( wp_unslash( $_GET['mouseplayer_wc_recording'] ) ) : '';
+		$value = isset( $_GET['mouseplayer_wc_recording'] ) && is_string( $_GET['mouseplayer_wc_recording'] ) ? sanitize_key( wp_unslash( $_GET['mouseplayer_wc_recording'] ) ) : '';
 		return in_array( $value, array( 'with', 'without' ), true ) ? $value : '';
 	}
 
@@ -264,7 +264,7 @@ class MousePlayer_WC_Replay {
 		$value = self::filter_value();
 		echo '<label for="mouseplayer-wc-recording" class="screen-reader-text">' . esc_html__( 'Recording', 'mouseplayer-for-woocommerce' ) . '</label>';
 		echo '<select name="mouseplayer_wc_recording" id="mouseplayer-wc-recording">';
-		echo '<option value="">' . esc_html__( 'All orders (recording)', 'mouseplayer-for-woocommerce' ) . '</option>';
+		echo '<option value="">' . esc_html__( 'With and without recording', 'mouseplayer-for-woocommerce' ) . '</option>';
 		echo '<option value="with" ' . selected( $value, 'with', false ) . '>' . esc_html__( 'With recording', 'mouseplayer-for-woocommerce' ) . '</option>';
 		echo '<option value="without" ' . selected( $value, 'without', false ) . '>' . esc_html__( 'Without recording', 'mouseplayer-for-woocommerce' ) . '</option>';
 		echo '</select>';
@@ -346,7 +346,7 @@ class MousePlayer_WC_Replay {
 	 * Button in the order preview (Backbone template of WooCommerce; {{ }} escapes the value).
 	 */
 	public static function preview_template() {
-		echo '<# if ( data.mouseplayer_url ) { #><div class="wc-order-preview-note mouseplayer-wc-preview"><a class="button" href="{{ data.mouseplayer_url }}" target="_blank" rel="noopener"><span class="dashicons dashicons-controls-play" aria-hidden="true"></span> ' . esc_html__( 'Watch the recording', 'mouseplayer-for-woocommerce' ) . '</a></div><# } #>';
+		echo '<# if ( data.mouseplayer_url ) { #><div class="wc-order-preview-note mouseplayer-wc-preview"><a class="button" href="{{ data.mouseplayer_url }}" target="_blank" rel="noopener"><span class="dashicons dashicons-controls-play" aria-hidden="true"></span> ' . esc_html__( 'Watch the recording', 'mouseplayer-for-woocommerce' ) . '<span class="screen-reader-text"> ' . esc_html__( '(opens in a new tab)', 'mouseplayer-for-woocommerce' ) . '</span></a></div><# } #>';
 	}
 
 	/**
@@ -566,7 +566,8 @@ class MousePlayer_WC_Replay {
 	 * Load the latest recordings from the MousePlayer API (button on the dashboard and the settings page).
 	 */
 	public static function ajax_recordings() {
-		if ( ! current_user_can( 'manage_woocommerce' ) ) {
+		// Same right as the two places that show the button (settings page and dashboard widget).
+		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_send_json_error( null, 403 );
 		}
 		check_ajax_referer( 'mouseplayer_wc_recordings', 'nonce' );
@@ -627,7 +628,7 @@ class MousePlayer_WC_Replay {
 			echo '<p class="description">' . esc_html__( 'With a read-only API key (Business and Enterprise plans) the latest recordings can be shown here.', 'mouseplayer-for-woocommerce' ) . '</p></div>';
 			return;
 		}
-		echo '<button type="button" class="button mouseplayer-wc-load-recordings" data-busy="' . esc_attr__( 'Loading…', 'mouseplayer-for-woocommerce' ) . '">' . esc_html__( 'Show the latest recordings', 'mouseplayer-for-woocommerce' ) . '</button>';
+		echo '<button type="button" class="button mouseplayer-wc-load-recordings" data-busy="' . esc_attr__( 'Loading…', 'mouseplayer-for-woocommerce' ) . '" data-failed="' . esc_attr__( 'The recordings could not be loaded. Reload the page and try again.', 'mouseplayer-for-woocommerce' ) . '">' . esc_html__( 'Show the latest recordings', 'mouseplayer-for-woocommerce' ) . '</button>';
 		echo '<p class="description">' . esc_html__( 'Asks the MousePlayer API with your API key; nothing is requested before the click.', 'mouseplayer-for-woocommerce' ) . '</p>';
 		echo '<div class="mouseplayer-wc-recordings-out" aria-live="polite"></div></div>';
 	}

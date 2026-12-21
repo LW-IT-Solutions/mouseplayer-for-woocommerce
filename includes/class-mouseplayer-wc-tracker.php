@@ -132,7 +132,7 @@ class MousePlayer_WC_Tracker {
 			if ( is_bool( $value ) || is_int( $value ) || is_float( $value ) ) {
 				$clean[ $key ] = $value;
 			} elseif ( is_string( $value ) ) {
-				$clean[ $key ] = substr( sanitize_text_field( $value ), 0, 200 );
+				$clean[ $key ] = mb_substr( sanitize_text_field( $value ), 0, 200 );
 			}
 		}
 		$this->add_event( $name, $clean );
@@ -434,7 +434,7 @@ class MousePlayer_WC_Tracker {
 		if ( $product->is_type( 'variation' ) && function_exists( 'wc_get_formatted_variation' ) ) {
 			$variant = trim( wp_strip_all_tags( (string) wc_get_formatted_variation( $product, true, false, false ) ) );
 			if ( '' !== $variant ) {
-				$params['item_variant'] = substr( $variant, 0, 100 );
+				$params['item_variant'] = mb_substr( $variant, 0, 100 );
 			}
 		}
 		return $params;
@@ -457,7 +457,7 @@ class MousePlayer_WC_Tracker {
 			global $wp_query;
 			$params = array( 'results' => isset( $wp_query->found_posts ) ? (int) $wp_query->found_posts : 0 );
 			if ( ! empty( $s['send_search_term'] ) ) {
-				$params['search_term'] = substr( get_search_query( false ), 0, 100 );
+				$params['search_term'] = mb_substr( get_search_query( false ), 0, 100 );
 			}
 			$this->add_event( 'search', $params );
 		}
@@ -667,7 +667,7 @@ class MousePlayer_WC_Tracker {
 		$s      = mouseplayer_wc_get_settings();
 		$params = array();
 		if ( ! empty( $s['send_coupon_code'] ) ) {
-			$params['coupon'] = substr( wc_format_coupon_code( (string) $code ), 0, 60 );
+			$params['coupon'] = mb_substr( wc_format_coupon_code( (string) $code ), 0, 60 );
 		}
 		$this->queue( $name, $params );
 	}
@@ -688,7 +688,7 @@ class MousePlayer_WC_Tracker {
 				++$filters;
 			}
 		}
-		$orderby = isset( $_GET['orderby'] ) ? sanitize_key( wp_unslash( $_GET['orderby'] ) ) : '';
+		$orderby = isset( $_GET['orderby'] ) && is_string( $_GET['orderby'] ) ? sanitize_key( wp_unslash( $_GET['orderby'] ) ) : '';
 		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 		if ( ! $filters && '' === $orderby ) {
 			return array();
@@ -787,7 +787,7 @@ class MousePlayer_WC_Tracker {
 		if ( $coupons ) {
 			$params['coupons'] = count( $coupons );
 			if ( ! empty( $s['send_coupon_code'] ) ) {
-				$params['coupon'] = substr( implode( ',', array_map( 'wc_format_coupon_code', $coupons ) ), 0, 100 );
+				$params['coupon'] = mb_substr( implode( ',', array_map( 'wc_format_coupon_code', $coupons ) ), 0, 100 );
 			}
 		}
 		if ( ! empty( $s['send_customer_type'] ) ) {
@@ -971,9 +971,10 @@ class MousePlayer_WC_Tracker {
 			'mouseplayer_opt_out'
 		);
 		wp_enqueue_script( 'mouseplayer-wc-opt-out', MOUSEPLAYER_WC_URL . 'assets/opt-out.js', array(), MOUSEPLAYER_WC_VERSION, array( 'in_footer' => true ) );
-		return '<div class="mouseplayer-wc-opt-out" style="display:flex;flex-wrap:wrap;align-items:center;gap:0.5em 1em" data-out="' . esc_attr( $atts['out'] ) . '" data-in="' . esc_attr( $atts['in'] ) . '" data-is-in="' . esc_attr__( 'Your visits can be recorded after your consent.', 'mouseplayer-for-woocommerce' ) . '" data-is-out="' . esc_attr__( 'Your visits are not recorded in this browser.', 'mouseplayer-for-woocommerce' ) . '">'
+		return '<div class="mouseplayer-wc-opt-out" style="display:flex;flex-wrap:wrap;align-items:center;gap:0.5em 1em" data-out="' . esc_attr( $atts['out'] ) . '" data-in="' . esc_attr( $atts['in'] ) . '" data-is-in="' . esc_attr__( 'Your visits can be recorded after your consent.', 'mouseplayer-for-woocommerce' ) . '" data-is-out="' . esc_attr__( 'Your visits are not recorded in this browser.', 'mouseplayer-for-woocommerce' ) . '" data-no-storage="' . esc_attr__( 'This browser does not allow storing the choice. Block cookies and site data for this site, or use the consent banner.', 'mouseplayer-for-woocommerce' ) . '">'
 			. '<button type="button" class="wp-element-button" aria-pressed="false" hidden>' . esc_html( $atts['out'] ) . '</button>'
-			. '<span class="mouseplayer-wc-opt-out-status" role="status"></span></div>';
+			. '<span class="mouseplayer-wc-opt-out-status" role="status"></span>'
+			. '<noscript><span>' . esc_html__( 'With JavaScript switched off, MousePlayer cannot record visits in this browser.', 'mouseplayer-for-woocommerce' ) . '</span></noscript></div>';
 	}
 
 	/**
@@ -1082,6 +1083,6 @@ class MousePlayer_WC_Tracker {
 			'mouseplayer_privacy_link'
 		);
 		wp_enqueue_script( 'mouseplayer-wc-privacy', MOUSEPLAYER_WC_URL . 'assets/privacy-link.js', array(), MOUSEPLAYER_WC_VERSION, array( 'in_footer' => true ) );
-		return '<a class="mouseplayer-privacy-link" href="' . esc_url( mouseplayer_wc_site_url( '/my-data' ) ) . '" rel="noopener" target="_blank">' . esc_html( $atts['text'] ) . '</a>';
+		return '<a class="mouseplayer-privacy-link" href="' . esc_url( mouseplayer_wc_site_url( '/my-data' ) ) . '" rel="noopener" target="_blank">' . esc_html( $atts['text'] ) . mouseplayer_wc_new_tab() . '</a>';
 	}
 }

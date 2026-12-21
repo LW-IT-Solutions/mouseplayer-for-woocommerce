@@ -4,9 +4,15 @@
 	"name": "mouseplayer-for-woocommerce/opt-out",
 	"title": "MousePlayer opt-out",
 	"category": "widgets",
-	"icon": "dismiss",
+	"icon": "privacy",
 	"description": "A button for visitors: do not record my visits in this browser. Same as the shortcode [mouseplayer_opt_out]; for the privacy policy.",
-	"keywords": [ "opt-out", "privacy", "gdpr", "session replay", "mouseplayer" ],
+	"keywords": [
+		"opt-out",
+		"privacy",
+		"gdpr",
+		"session replay",
+		"mouseplayer"
+	],
 	"textdomain": "mouseplayer-for-woocommerce",
 	"attributes": {
 		"textOut": {
@@ -20,7 +26,10 @@
 	},
 	"supports": {
 		"html": false,
-		"align": [ "wide", "full" ],
+		"align": [
+			"wide",
+			"full"
+		],
 		"color": {
 			"background": true,
 			"text": true
@@ -34,5 +43,11 @@
 		}
 	},
 	"editorScript": "mouseplayer-wc-blocks",
-	"editorStyle": "mouseplayer-wc-editor"
+	"editorStyle": "mouseplayer-wc-editor",
+	"example": {
+		"attributes": {
+			"textOut": "",
+			"textIn": ""
+		}
+	}
 }

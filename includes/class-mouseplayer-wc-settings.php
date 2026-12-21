@@ -84,9 +84,7 @@ class MousePlayer_WC_Settings {
 				'cancel'      => __( 'Cancel', 'mouseplayer-for-woocommerce' ),
 				'close'       => __( 'Close', 'mouseplayer-for-woocommerce' ),
 				'search'      => __( 'Search settings', 'mouseplayer-for-woocommerce' ),
-				/* translators: %d: number of settings found. */
-				/* translators: %d: number of settings rows that match the search. */
-				'found'       => __( '%d settings found', 'mouseplayer-for-woocommerce' ),
+				'found'       => self::found_texts(),
 				'notFound'    => __( 'No setting found', 'mouseplayer-for-woocommerce' ),
 				'collapse'    => __( 'Collapse section', 'mouseplayer-for-woocommerce' ),
 				'expand'      => __( 'Expand section', 'mouseplayer-for-woocommerce' ),
@@ -132,7 +130,7 @@ class MousePlayer_WC_Settings {
 				'title'   => __( 'Developers', 'mouseplayer-for-woocommerce' ),
 				'content' => '<p>' . esc_html__( 'Filters: mouseplayer_wc_is_active (switch tracking off for a request), mouseplayer_wc_script_attributes (type, class and data-* attributes of the snippet element; the script source is fixed), mouseplayer_wc_cmps (consent tools and their attributes), mouseplayer_wc_purchase_statuses (order statuses that count as a purchase), mouseplayer_wc_element_roles (selectors of the shop elements), mouseplayer_wc_event_params (parameters of an event), mouseplayer_wc_page_context (page context), mouseplayer_wc_mask_selectors (masked selectors). Add data-mp-mask or the class mouseplayer-mask to any element to mask its content, and data-mp-ignore or the class mouseplayer-ignore to a field to keep its input out of the recording.', 'mouseplayer-for-woocommerce' ) . '</p>'
 					. '<p>' . esc_html__( 'Actions: mouseplayer_wc_settings_changed (settings saved), mouseplayer_wc_order_linked (an order was linked with its recording). PHP: mouseplayer_wc_track_event( $name, $params ) adds an event to the current page. JavaScript: mouseplayerWc.track( name, params ); the DOM events mouseplayer_wc:event (an event was handed over) and mouseplayer_wc:exit_risk (MousePlayer expects the visitor to leave).', 'mouseplayer-for-woocommerce' ) . '</p>'
-					. '<p>' . esc_html__( 'WP-CLI: wp mouseplayer status, doctor, enable, disable, get, set, preset, check, order, log, export, import and reset.', 'mouseplayer-for-woocommerce' ) . '</p>',
+					. '<p>' . esc_html__( 'WP-CLI: wp mouseplayer status, doctor, enable, disable, get, set, preset, undo, check, order, log, export, import and reset.', 'mouseplayer-for-woocommerce' ) . '</p>',
 			)
 		);
 		$screen->add_help_tab(
@@ -144,8 +142,9 @@ class MousePlayer_WC_Settings {
 		);
 		$screen->set_help_sidebar(
 			'<p><strong>' . esc_html__( 'More information', 'mouseplayer-for-woocommerce' ) . '</strong></p>'
-			. '<p><a href="' . esc_url( mouseplayer_wc_site_url( '/' ) ) . '" target="_blank" rel="noopener">MousePlayer</a></p>'
-			. '<p><a href="' . esc_url( mouseplayer_wc_site_url( '/en/company/privacy-policy' ) ) . '" target="_blank" rel="noopener">' . esc_html__( 'Privacy policy', 'mouseplayer-for-woocommerce' ) . '</a></p>'
+			. '<p>' . mouseplayer_wc_ext_link( mouseplayer_wc_site_url( '/' ), 'MousePlayer' ) . '</p>'
+			. '<p>' . mouseplayer_wc_ext_link( mouseplayer_wc_site_url( '/en/company/privacy-policy' ), __( 'Privacy policy', 'mouseplayer-for-woocommerce' ) ) . '</p>'
+			. '<p>' . mouseplayer_wc_ext_link( mouseplayer_wc_site_url( '/en/company/terms-of-service' ), __( 'Terms of service', 'mouseplayer-for-woocommerce' ) ) . '</p>'
 		);
 	}
 
@@ -258,10 +257,10 @@ class MousePlayer_WC_Settings {
 	private function checkbox( $s, $key, $label, $hint = '' ) {
 		$id = 'mouseplayer_wc_' . $key;
 		echo '<p class="mouseplayer-wc-check"><label for="' . esc_attr( $id ) . '">';
-		echo '<input type="checkbox" id="' . esc_attr( $id ) . '" name="' . esc_attr( $this->name( $key ) ) . '" value="1" ' . checked( ! empty( $s[ $key ] ), true, false ) . ' /> ';
+		echo '<input type="checkbox" id="' . esc_attr( $id ) . '" name="' . esc_attr( $this->name( $key ) ) . '" value="1" ' . checked( ! empty( $s[ $key ] ), true, false ) . ( '' !== $hint ? ' aria-describedby="' . esc_attr( $id . '_hint' ) . '"' : '' ) . ' /> ';
 		echo esc_html( $label ) . '</label>';
 		if ( '' !== $hint ) {
-			echo '<span class="description">' . esc_html( $hint ) . '</span>';
+			echo '<span class="description" id="' . esc_attr( $id . '_hint' ) . '">' . esc_html( $hint ) . '</span>';
 		}
 		echo '</p>';
 	}
@@ -277,10 +276,10 @@ class MousePlayer_WC_Settings {
 	private function toggle( $s, $key, $label, $hint = '' ) {
 		$id = 'mouseplayer_wc_' . $key;
 		echo '<p class="mouseplayer-wc-check mouseplayer-wc-toggle"><label for="' . esc_attr( $id ) . '">';
-		echo '<input type="checkbox" role="switch" id="' . esc_attr( $id ) . '" name="' . esc_attr( $this->name( $key ) ) . '" value="1" ' . checked( ! empty( $s[ $key ] ), true, false ) . ' />';
+		echo '<input type="checkbox" role="switch" id="' . esc_attr( $id ) . '" name="' . esc_attr( $this->name( $key ) ) . '" value="1" ' . checked( ! empty( $s[ $key ] ), true, false ) . ( '' !== $hint ? ' aria-describedby="' . esc_attr( $id . '_hint' ) . '"' : '' ) . ' />';
 		echo '<span class="mouseplayer-wc-switch" aria-hidden="true"></span>' . esc_html( $label ) . '</label>';
 		if ( '' !== $hint ) {
-			echo '<span class="description">' . esc_html( $hint ) . '</span>';
+			echo '<span class="description" id="' . esc_attr( $id . '_hint' ) . '">' . esc_html( $hint ) . '</span>';
 		}
 		echo '</p>';
 	}
@@ -378,6 +377,21 @@ class MousePlayer_WC_Settings {
 		}
 		echo '</div>';
 		echo '<p class="description">' . esc_html__( 'Example values. The preview follows the three options above.', 'mouseplayer-for-woocommerce' ) . '</p>';
+
+		// The other masking options of this section, so that the preview tells the whole story.
+		$own  = '' === trim( (string) $s['mask_selectors'] ) ? 0 : count( array_filter( array_map( 'trim', explode( "\n", (string) $s['mask_selectors'] ) ) ) );
+		$more = array(
+			'mask_reviews'         => array( ! empty( $s['mask_reviews'] ), __( 'Names of reviewers on product pages are masked.', 'mouseplayer-for-woocommerce' ) ),
+			'ignore_search_typing' => array( ! empty( $s['ignore_search_typing'] ), __( 'Typing in search fields is not recorded.', 'mouseplayer-for-woocommerce' ) ),
+		);
+		/* translators: %s: number of CSS selectors. */
+		$own_text = __( 'Own CSS selectors masked on every page: %s', 'mouseplayer-for-woocommerce' );
+		echo '<ul class="mouseplayer-wc-mask-more" id="mouseplayer-wc-mask-more">';
+		foreach ( $more as $key => $item ) {
+			echo '<li data-need="' . esc_attr( $key ) . '"' . ( $item[0] ? '' : ' hidden' ) . '><span class="dashicons dashicons-hidden" aria-hidden="true"></span>' . esc_html( $item[1] ) . '</li>';
+		}
+		echo '<li data-need="mask_selectors" data-text="' . esc_attr( $own_text ) . '"' . ( $own ? '' : ' hidden' ) . '><span class="dashicons dashicons-hidden" aria-hidden="true"></span><span>' . esc_html( sprintf( $own_text, number_format_i18n( $own ) ) ) . '</span></li>';
+		echo '</ul>';
 	}
 
 	/**
@@ -485,11 +499,11 @@ class MousePlayer_WC_Settings {
 
 			case 'api_key':
 				$saved = '' !== (string) $s['api_key'];
-				echo '<input type="password" class="regular-text code" id="mouseplayer_wc_api_key" name="' . esc_attr( $this->name( 'api_key' ) ) . '" value="" autocomplete="new-password" spellcheck="false" placeholder="' . esc_attr( $saved ? __( 'Saved. Leave empty to keep it.', 'mouseplayer-for-woocommerce' ) : 'mp_ro_…' ) . '" />';
+				echo '<input type="password" class="regular-text code" id="mouseplayer_wc_api_key" name="' . esc_attr( $this->name( 'api_key' ) ) . '" value="" autocomplete="new-password" spellcheck="false" aria-describedby="mouseplayer_wc_api_key_hint" placeholder="' . esc_attr( $saved ? __( 'Saved. Leave empty to keep it.', 'mouseplayer-for-woocommerce' ) : 'mp_ro_…' ) . '" />';
 				if ( $saved ) {
 					$this->checkbox( array( 'api_key_remove' => 0 ), 'api_key_remove', __( 'Remove the saved key', 'mouseplayer-for-woocommerce' ) );
 				}
-				echo '<p class="description">' . esc_html__( 'Business and Enterprise plans: a read-only key (starts with mp_ro_) lets the connection check confirm the project, its domain and the latest recording. Tracking works without a key.', 'mouseplayer-for-woocommerce' ) . '</p>';
+				echo '<p class="description" id="mouseplayer_wc_api_key_hint">' . esc_html__( 'Business and Enterprise plans: a read-only key (starts with mp_ro_) lets the connection check confirm the project, its domain and the latest recording. Tracking works without a key.', 'mouseplayer-for-woocommerce' ) . '</p>';
 				break;
 
 			case 'consent_mode':
@@ -513,13 +527,13 @@ class MousePlayer_WC_Settings {
 				break;
 
 			case 'consent_cmp':
-				echo '<select id="mouseplayer_wc_consent_cmp" name="' . esc_attr( $this->name( 'consent_cmp' ) ) . '">';
+				echo '<select id="mouseplayer_wc_consent_cmp" name="' . esc_attr( $this->name( 'consent_cmp' ) ) . '" aria-describedby="mouseplayer_wc_consent_cmp_hint">';
 				echo '<option value="">' . esc_html__( 'Choose your consent tool', 'mouseplayer-for-woocommerce' ) . '</option>';
 				foreach ( mouseplayer_wc_cmps() as $cmp => $info ) {
 					echo '<option value="' . esc_attr( $cmp ) . '" ' . selected( $s['consent_cmp'], $cmp, false ) . '>' . esc_html( $info['name'] ) . '</option>';
 				}
 				echo '</select>';
-				echo '<p class="description">' . esc_html__( 'Used with the first option. In Consented.eu, add the MousePlayer service; in the other tools, MousePlayer belongs to the statistics category. The attributes can change between major versions of a consent tool: check its documentation if no sessions arrive after consent.', 'mouseplayer-for-woocommerce' ) . '</p>';
+				echo '<p class="description" id="mouseplayer_wc_consent_cmp_hint">' . esc_html__( 'Used with the first option. In Consented.eu, add the MousePlayer service; in the other tools, MousePlayer belongs to the statistics category. The attributes can change between major versions of a consent tool: check its documentation if no sessions arrive after consent.', 'mouseplayer-for-woocommerce' ) . '</p>';
 				$this->detected_cmps( $s );
 				break;
 
@@ -530,25 +544,25 @@ class MousePlayer_WC_Settings {
 				break;
 
 			case 'mask_selectors':
-				echo '<textarea class="large-text code" rows="3" id="mouseplayer_wc_mask_selectors" name="' . esc_attr( $this->name( 'mask_selectors' ) ) . '" spellcheck="false" placeholder=".customer-name&#10;#loyalty-card">' . esc_textarea( (string) $s['mask_selectors'] ) . '</textarea>';
-				echo '<p class="description">' . esc_html__( 'One CSS selector per line, up to 30. The content of matching elements appears as asterisks in recordings, on every page.', 'mouseplayer-for-woocommerce' ) . '</p>';
+				echo '<textarea class="large-text code" rows="3" id="mouseplayer_wc_mask_selectors" name="' . esc_attr( $this->name( 'mask_selectors' ) ) . '" spellcheck="false" aria-describedby="mouseplayer_wc_mask_selectors_hint" placeholder=".customer-name&#10;#loyalty-card">' . esc_textarea( (string) $s['mask_selectors'] ) . '</textarea>';
+				echo '<p class="description" id="mouseplayer_wc_mask_selectors_hint">' . esc_html__( 'One CSS selector per line, up to 30. The content of matching elements appears as asterisks in recordings, on every page.', 'mouseplayer-for-woocommerce' ) . '</p>';
 				break;
 
 			case 'browser_signals':
-				echo '<fieldset><legend class="screen-reader-text">' . esc_html__( 'Browser signals', 'mouseplayer-for-woocommerce' ) . '</legend>';
+				echo '<fieldset aria-describedby="mouseplayer_wc_signals_hint"><legend class="screen-reader-text">' . esc_html__( 'Browser signals', 'mouseplayer-for-woocommerce' ) . '</legend>';
 				$this->checkbox( $s, 'respect_gpc', __( 'Respect Global Privacy Control: do not even load the MousePlayer script', 'mouseplayer-for-woocommerce' ), __( 'MousePlayer treats the signal as no consent anyway; this also keeps the IP address of these visitors away from mouseplayer.com.', 'mouseplayer-for-woocommerce' ) );
 				$this->checkbox( $s, 'respect_dnt', __( 'Respect Do Not Track as well', 'mouseplayer-for-woocommerce' ) );
 				$this->checkbox( $s, 'skip_bots', __( 'Skip bots, link previews and test robots', 'mouseplayer-for-woocommerce' ), __( 'Saves recordings of your plan for real visitors.', 'mouseplayer-for-woocommerce' ) );
 				echo '</fieldset>';
-				echo '<p class="description">' . esc_html__( 'Decided in the browser of the visitor, so it works with a page cache. Visitors can also opt out themselves: add the block "MousePlayer opt-out" or the shortcode [mouseplayer_opt_out] to your privacy policy. Team members exclude their own browser in the admin bar (MousePlayer > Exclude this browser).', 'mouseplayer-for-woocommerce' ) . '</p>';
+				echo '<p class="description" id="mouseplayer_wc_signals_hint">' . esc_html__( 'Decided in the browser of the visitor, so it works with a page cache. Visitors can also opt out themselves: add the block "MousePlayer opt-out" or the shortcode [mouseplayer_opt_out] to your privacy policy. Team members exclude their own browser in the admin bar (MousePlayer > Exclude this browser).', 'mouseplayer-for-woocommerce' ) . '</p>';
 				break;
 
 			case 'exclude_post_types':
-				echo '<fieldset class="mouseplayer-wc-chips"><legend class="screen-reader-text">' . esc_html__( 'Content types not recorded', 'mouseplayer-for-woocommerce' ) . '</legend>';
+				echo '<fieldset class="mouseplayer-wc-chips" aria-describedby="mouseplayer_wc_types_hint"><legend class="screen-reader-text">' . esc_html__( 'Content types not recorded', 'mouseplayer-for-woocommerce' ) . '</legend>';
 				foreach ( MousePlayer_WC_Rules::post_types() as $type => $label ) {
 					echo '<label class="mouseplayer-wc-role"><input type="checkbox" name="' . esc_attr( $this->name( 'exclude_post_types' ) ) . '[]" value="' . esc_attr( $type ) . '" ' . checked( in_array( $type, (array) $s['exclude_post_types'], true ), true, false ) . ' /><span class="mouseplayer-wc-role-name">' . esc_html( $label ) . '</span></label>';
 				}
-				echo '</fieldset><p class="description">' . esc_html__( 'Single entries and archives of these types are not recorded, for example blog posts. Cart, checkout and My Account are pages: excluding pages excludes them as well.', 'mouseplayer-for-woocommerce' ) . '</p>';
+				echo '</fieldset><p class="description" id="mouseplayer_wc_types_hint">' . esc_html__( 'Single entries and archives of these types are not recorded, for example blog posts. Cart, checkout and My Account are pages: excluding pages excludes them as well.', 'mouseplayer-for-woocommerce' ) . '</p>';
 				break;
 
 			case 'exclude_product_cats':
@@ -556,7 +570,7 @@ class MousePlayer_WC_Settings {
 					array(
 						'taxonomy'   => 'product_cat',
 						'hide_empty' => false,
-						'number'     => 100,
+						'number'     => 500,
 						'orderby'    => 'name',
 					)
 				);
@@ -564,15 +578,24 @@ class MousePlayer_WC_Settings {
 					echo '<p class="description">' . esc_html__( 'No product categories yet.', 'mouseplayer-for-woocommerce' ) . '</p>';
 					break;
 				}
-				echo '<fieldset class="mouseplayer-wc-chips"><legend class="screen-reader-text">' . esc_html__( 'Product categories not recorded', 'mouseplayer-for-woocommerce' ) . '</legend>';
+				// Subcategories show their parent, so that equal names stay apart ("Women › Shoes").
+				$names = array();
 				foreach ( $terms as $term ) {
-					echo '<label class="mouseplayer-wc-role"><input type="checkbox" name="' . esc_attr( $this->name( 'exclude_product_cats' ) ) . '[]" value="' . esc_attr( (string) $term->term_id ) . '" ' . checked( in_array( (int) $term->term_id, array_map( 'intval', (array) $s['exclude_product_cats'] ), true ), true, false ) . ' /><span class="mouseplayer-wc-role-name">' . esc_html( $term->name ) . '</span><span class="mouseplayer-wc-role-count"><span aria-hidden="true">' . esc_html( number_format_i18n( (int) $term->count ) ) . '</span></span></label>';
+					$names[ (int) $term->term_id ] = $term->name;
 				}
-				echo '</fieldset><p class="description">' . esc_html__( 'Product pages and category pages of these categories and their subcategories are not recorded, for example for sensitive products.', 'mouseplayer-for-woocommerce' ) . '</p>';
+				$chosen = array_map( 'intval', (array) $s['exclude_product_cats'] );
+				echo '<fieldset class="mouseplayer-wc-chips" aria-describedby="mouseplayer_wc_cats_hint"><legend class="screen-reader-text">' . esc_html__( 'Product categories not recorded', 'mouseplayer-for-woocommerce' ) . '</legend>';
+				foreach ( $terms as $term ) {
+					$name = isset( $names[ (int) $term->parent ] ) ? $names[ (int) $term->parent ] . ' › ' . $term->name : $term->name;
+					/* translators: %s: number of products. */
+					$title = sprintf( _n( '%s product', '%s products', (int) $term->count, 'mouseplayer-for-woocommerce' ), number_format_i18n( (int) $term->count ) );
+					echo '<label class="mouseplayer-wc-role"><input type="checkbox" name="' . esc_attr( $this->name( 'exclude_product_cats' ) ) . '[]" value="' . esc_attr( (string) $term->term_id ) . '" ' . checked( in_array( (int) $term->term_id, $chosen, true ), true, false ) . ' /><span class="mouseplayer-wc-role-name">' . esc_html( $name ) . '</span><span class="mouseplayer-wc-role-count" title="' . esc_attr( $title ) . '"><span aria-hidden="true">' . esc_html( number_format_i18n( (int) $term->count ) ) . '</span><span class="screen-reader-text">' . esc_html( $title ) . '</span></span></label>';
+				}
+				echo '</fieldset><p class="description" id="mouseplayer_wc_cats_hint">' . esc_html__( 'Product pages and category pages of these categories and their subcategories are not recorded, for example for sensitive products.', 'mouseplayer-for-woocommerce' ) . '</p>';
 				break;
 
 			case 'record_window':
-				$env = wp_get_environment_type();
+				$env      = wp_get_environment_type();
 				$env_text = sprintf(
 					/* translators: %s: environment type of the site, for example production or staging. */
 					__( 'This site reports the environment type "%s" (WP_ENVIRONMENT_TYPE). Copies for staging and development then never record.', 'mouseplayer-for-woocommerce' ),
@@ -580,11 +603,11 @@ class MousePlayer_WC_Settings {
 				);
 				$this->checkbox( $s, 'production_only', __( 'Record only on the production site', 'mouseplayer-for-woocommerce' ), $env_text );
 				echo '<p class="mouseplayer-wc-inline"><label for="mouseplayer_wc_record_until">' . esc_html__( 'Record until (including this day)', 'mouseplayer-for-woocommerce' ) . '</label> ';
-				echo '<input type="date" id="mouseplayer_wc_record_until" name="' . esc_attr( $this->name( 'record_until' ) ) . '" value="' . esc_attr( (string) $s['record_until'] ) . '" /></p>';
+				echo '<input type="date" id="mouseplayer_wc_record_until" name="' . esc_attr( $this->name( 'record_until' ) ) . '" value="' . esc_attr( (string) $s['record_until'] ) . '" aria-describedby="mouseplayer_wc_record_until_hint" /></p>';
 				if ( MousePlayer_WC_Rules::has_ended( $s ) ) {
 					echo '<p class="mouseplayer-wc-field-check is-bad">' . esc_html__( 'The end date has passed: nothing is recorded at the moment.', 'mouseplayer-for-woocommerce' ) . '</p>';
 				}
-				echo '<p class="description">' . esc_html__( 'Optional, for a campaign or a test week. Empty: no end. The time zone of the site applies.', 'mouseplayer-for-woocommerce' ) . '</p>';
+				echo '<p class="description" id="mouseplayer_wc_record_until_hint">' . esc_html__( 'Optional, for a campaign or a test week. Empty: no end. The time zone of the site applies.', 'mouseplayer-for-woocommerce' ) . '</p>';
 				break;
 
 			case 'checkout_events':
@@ -612,9 +635,9 @@ class MousePlayer_WC_Settings {
 			case 'link_orders':
 				$this->toggle( $s, 'link_orders', __( 'Link orders with their recording', 'mouseplayer-for-woocommerce' ), __( 'After consent, the checkout page reports the MousePlayer session ID to this shop (not to MousePlayer), and the new order keeps it. The order, the order list and the order preview then show "Watch the recording".', 'mouseplayer-for-woocommerce' ) );
 				echo '<p class="mouseplayer-wc-inline"><label for="mouseplayer_wc_link_retention">' . esc_html__( 'Remove the link after', 'mouseplayer-for-woocommerce' ) . '</label> ';
-				echo '<input type="number" class="small-text" min="1" max="3650" id="mouseplayer_wc_link_retention" name="' . esc_attr( $this->name( 'link_retention' ) ) . '" value="' . esc_attr( (string) (int) $s['link_retention'] ) . '" /> ' . esc_html__( 'days', 'mouseplayer-for-woocommerce' ) . '</p>';
+				echo '<input type="number" class="small-text" min="1" max="3650" id="mouseplayer_wc_link_retention" name="' . esc_attr( $this->name( 'link_retention' ) ) . '" aria-describedby="mouseplayer_wc_link_retention_hint" value="' . esc_attr( (string) (int) $s['link_retention'] ) . '" /> ' . esc_html__( 'days', 'mouseplayer-for-woocommerce' ) . '</p>';
 				echo '<div class="mouseplayer-wc-order-preview" aria-hidden="true"><span class="mouseplayer-wc-order-preview-head">' . esc_html__( 'Order #1042', 'mouseplayer-for-woocommerce' ) . '</span><span class="button button-primary"><span class="dashicons dashicons-controls-play"></span> ' . esc_html__( 'Watch the recording', 'mouseplayer-for-woocommerce' ) . '</span></div>';
-				echo '<p class="description">' . esc_html__( 'The session ID links an identified buyer with a recording; describe it in your privacy policy (the suggested text follows this setting). The personal data export and erasure tools of WordPress include the link.', 'mouseplayer-for-woocommerce' ) . '</p>';
+				echo '<p class="description" id="mouseplayer_wc_link_retention_hint">' . esc_html__( 'The session ID links an identified buyer with a recording; describe it in your privacy policy (the suggested text follows this setting). The personal data export and erasure tools of WordPress include the link.', 'mouseplayer-for-woocommerce' ) . '</p>';
 				if ( MousePlayer_WC_Replay::has_links() ) {
 					$linked = MousePlayer_WC_Replay::recent_count();
 					/* translators: %s: number of orders. */
@@ -627,7 +650,7 @@ class MousePlayer_WC_Settings {
 				break;
 
 			case 'exclude_roles':
-				echo '<fieldset><legend class="screen-reader-text">' . esc_html__( 'Do not record', 'mouseplayer-for-woocommerce' ) . '</legend>';
+				echo '<fieldset aria-describedby="mouseplayer_wc_roles_hint"><legend class="screen-reader-text">' . esc_html__( 'Do not record', 'mouseplayer-for-woocommerce' ) . '</legend>';
 				// Accounts per role (count_users() - numbers only, no user data).
 				$users    = count_users();
 				$per_role = isset( $users['avail_roles'] ) ? (array) $users['avail_roles'] : array();
@@ -646,7 +669,7 @@ class MousePlayer_WC_Settings {
 				$sentence = __( '%1$s of %2$s user accounts are never recorded.', 'mouseplayer-for-woocommerce' );
 				echo '<div class="mouseplayer-wc-roles-meter" data-total="' . esc_attr( (string) $total ) . '"><span class="mouseplayer-wc-meter" aria-hidden="true"><span class="mouseplayer-wc-meter-fill" style="' . esc_attr( 'width:' . ( $total ? round( $excluded / $total * 100 ) : 0 ) . '%' ) . '"></span></span>';
 				echo '<span class="mouseplayer-wc-meter-text" id="mouseplayer-wc-roles-text" aria-live="polite" data-text="' . esc_attr( $sentence ) . '">' . esc_html( sprintf( $sentence, number_format_i18n( $excluded ), number_format_i18n( $total ) ) ) . '</span></div>';
-				echo '<p class="description">' . esc_html__( 'Logged-in users with these roles are never recorded and send no events. Visitors who are not logged in are recorded after consent.', 'mouseplayer-for-woocommerce' ) . '</p>';
+				echo '<p class="description" id="mouseplayer_wc_roles_hint">' . esc_html__( 'Logged-in users with these roles are never recorded and send no events. Visitors who are not logged in are recorded after consent.', 'mouseplayer-for-woocommerce' ) . '</p>';
 				echo '</fieldset>';
 				break;
 
@@ -679,8 +702,8 @@ class MousePlayer_WC_Settings {
 				break;
 
 			case 'exclude_paths':
-				echo '<textarea class="large-text code" rows="3" id="mouseplayer_wc_exclude_paths" name="' . esc_attr( $this->name( 'exclude_paths' ) ) . '" spellcheck="false" placeholder="/wholesale/&#10;/members/">' . esc_textarea( (string) $s['exclude_paths'] ) . '</textarea>';
-				echo '<p class="description">' . esc_html__( 'One path per line, starting with a slash. Pages whose address starts with one of them are never recorded and send no events. Single pages, posts and products can also be excluded in their editor (box "MousePlayer").', 'mouseplayer-for-woocommerce' ) . '</p>';
+				echo '<textarea class="large-text code" rows="3" id="mouseplayer_wc_exclude_paths" name="' . esc_attr( $this->name( 'exclude_paths' ) ) . '" spellcheck="false" aria-describedby="mouseplayer_wc_exclude_paths_hint" placeholder="/wholesale/&#10;/members/">' . esc_textarea( (string) $s['exclude_paths'] ) . '</textarea>';
+				echo '<p class="description" id="mouseplayer_wc_exclude_paths_hint">' . esc_html__( 'One path per line, starting with a slash. Pages whose address starts with one of them are never recorded and send no events. Single pages, posts and products can also be excluded in their editor (box "MousePlayer").', 'mouseplayer-for-woocommerce' ) . '</p>';
 				break;
 
 			case 'more_events':
@@ -692,7 +715,7 @@ class MousePlayer_WC_Settings {
 
 			case 'purchase_statuses':
 				$statuses = function_exists( 'wc_get_order_statuses' ) ? wc_get_order_statuses() : array();
-				echo '<fieldset class="mouseplayer-wc-chips"><legend class="screen-reader-text">' . esc_html__( 'Counts as a purchase', 'mouseplayer-for-woocommerce' ) . '</legend>';
+				echo '<fieldset class="mouseplayer-wc-chips" aria-describedby="mouseplayer_wc_statuses_hint"><legend class="screen-reader-text">' . esc_html__( 'Counts as a purchase', 'mouseplayer-for-woocommerce' ) . '</legend>';
 				foreach ( $statuses as $status => $label ) {
 					$status = 0 === strpos( $status, 'wc-' ) ? substr( $status, 3 ) : $status;
 					if ( in_array( $status, array( 'pending', 'cancelled', 'failed', 'refunded', 'checkout-draft' ), true ) ) {
@@ -701,7 +724,7 @@ class MousePlayer_WC_Settings {
 					echo '<label class="mouseplayer-wc-role"><input type="checkbox" name="' . esc_attr( $this->name( 'purchase_statuses' ) ) . '[]" value="' . esc_attr( $status ) . '" ' . checked( in_array( $status, (array) $s['purchase_statuses'], true ), true, false ) . ' /><span class="mouseplayer-wc-role-name">' . esc_html( $label ) . '</span></label>';
 				}
 				echo '</fieldset>';
-				echo '<p class="description">' . esc_html__( 'The purchase event is sent once per order when its confirmation page shows one of these statuses. Unpaid pending, cancelled, failed and refunded orders never count.', 'mouseplayer-for-woocommerce' ) . '</p>';
+				echo '<p class="description" id="mouseplayer_wc_statuses_hint">' . esc_html__( 'The purchase event is sent once per order when its confirmation page shows one of these statuses. Unpaid pending, cancelled, failed and refunded orders never count.', 'mouseplayer-for-woocommerce' ) . '</p>';
 				break;
 
 			case 'console_log':
@@ -709,8 +732,8 @@ class MousePlayer_WC_Settings {
 				break;
 
 			case 'verify_token':
-				echo '<input type="text" class="regular-text code" id="mouseplayer_wc_verify_token" name="' . esc_attr( $this->name( 'verify_token' ) ) . '" value="' . esc_attr( $s['verify_token'] ) . '" placeholder="mp-verify-…" spellcheck="false" />';
-				echo '<p class="description">' . esc_html__( 'Copy the token from the domain verification in your MousePlayer project settings, save here, then start the check in MousePlayer.', 'mouseplayer-for-woocommerce' ) . '</p>';
+				echo '<input type="text" class="regular-text code" id="mouseplayer_wc_verify_token" name="' . esc_attr( $this->name( 'verify_token' ) ) . '" value="' . esc_attr( $s['verify_token'] ) . '" placeholder="mp-verify-…" spellcheck="false" autocomplete="off" aria-describedby="mouseplayer_wc_verify_token_hint" />';
+				echo '<p class="description" id="mouseplayer_wc_verify_token_hint">' . esc_html__( 'Copy the token from the domain verification in your MousePlayer project settings, save here, then start the check in MousePlayer.', 'mouseplayer-for-woocommerce' ) . '</p>';
 				break;
 		}
 	}
@@ -745,7 +768,7 @@ class MousePlayer_WC_Settings {
 			return $old;
 		}
 
-		$channel = isset( $input['channel_id'] ) ? trim( sanitize_text_field( (string) $input['channel_id'] ) ) : '';
+		$channel = trim( sanitize_text_field( self::input_text( $input, 'channel_id' ) ) );
 		if ( '' === $channel || preg_match( '/^[A-Za-z0-9_-]{4,64}$/', $channel ) ) {
 			$out['channel_id'] = $channel;
 		} else {
@@ -755,8 +778,8 @@ class MousePlayer_WC_Settings {
 		// The API key lives in its own option that is not autoloaded (MOUSEPLAYER_WC_KEY_OPTION).
 		if ( ! empty( $input['api_key_remove'] ) ) {
 			delete_option( MOUSEPLAYER_WC_KEY_OPTION );
-		} elseif ( isset( $input['api_key'] ) && '' !== trim( (string) $input['api_key'] ) ) {
-			$key = trim( sanitize_text_field( (string) $input['api_key'] ) );
+		} elseif ( '' !== trim( self::input_text( $input, 'api_key' ) ) ) {
+			$key = trim( sanitize_text_field( self::input_text( $input, 'api_key' ) ) );
 			if ( preg_match( '/^mp_ro_[A-Za-z0-9]{16,128}$/', $key ) ) {
 				update_option( MOUSEPLAYER_WC_KEY_OPTION, $key, false );
 			} elseif ( preg_match( '/^mp_[a-z]{2,4}_[A-Za-z0-9]{16,128}$/', $key ) ) {
@@ -766,15 +789,15 @@ class MousePlayer_WC_Settings {
 			}
 		}
 
-		$mode                = isset( $input['consent_mode'] ) ? sanitize_key( $input['consent_mode'] ) : 'auto';
+		$mode                = sanitize_key( self::input_text( $input, 'consent_mode' ) );
 		$out['consent_mode'] = in_array( $mode, array( 'cmp_block', 'wp_consent_api', 'auto' ), true ) ? $mode : 'auto';
-		$cmp                 = isset( $input['consent_cmp'] ) ? sanitize_key( $input['consent_cmp'] ) : '';
+		$cmp                 = sanitize_key( self::input_text( $input, 'consent_cmp' ) );
 		$out['consent_cmp']  = array_key_exists( $cmp, mouseplayer_wc_cmps() ) ? $cmp : '';
 		if ( 'cmp_block' === $out['consent_mode'] && '' === $out['consent_cmp'] ) {
 			self::settings_error( 'cmp', __( 'Choose the consent tool that blocks the snippet. Until then the snippet is printed without blocking attributes and waits for a consent signal.', 'mouseplayer-for-woocommerce' ), 'warning' );
 		}
 
-		$roles                = isset( $input['exclude_roles'] ) && is_array( $input['exclude_roles'] ) ? array_map( 'sanitize_key', $input['exclude_roles'] ) : array();
+		$roles                = isset( $input['exclude_roles'] ) && is_array( $input['exclude_roles'] ) ? array_map( 'sanitize_key', array_filter( $input['exclude_roles'], 'is_scalar' ) ) : array();
 		$out['exclude_roles'] = array_values( array_intersect( $roles, array_keys( wp_roles()->get_names() ) ) );
 
 		$flags = array( 'enabled', 'mask_checkout', 'mask_cart', 'ignore_typing', 'identify_customers', 'ev_view_item_list', 'ev_select_item', 'ev_view_item', 'ev_add_to_cart', 'ev_begin_checkout', 'ev_purchase', 'ev_view_cart', 'ev_remove_from_cart', 'send_value', 'send_context', 'mark_roles', 'console_log', 'link_orders', 'ev_shipping_payment', 'ev_checkout_error', 'ev_coupon', 'send_coupon_code', 'ev_search', 'send_search_term', 'ev_filter', 'send_customer_type', 'checkout_steps', 'skip_bots', 'respect_gpc', 'respect_dnt', 'production_only', 'mask_reviews', 'ignore_search_typing', 'daily_check' );
@@ -789,7 +812,7 @@ class MousePlayer_WC_Settings {
 			array_keys( wc_get_order_statuses() )
 		) : mouseplayer_wc_defaults()['purchase_statuses'];
 		$known                    = array_diff( $known, array( 'pending', 'cancelled', 'failed', 'refunded', 'checkout-draft' ) );
-		$statuses                 = isset( $input['purchase_statuses'] ) && is_array( $input['purchase_statuses'] ) ? array_map( 'sanitize_key', $input['purchase_statuses'] ) : array();
+		$statuses                 = isset( $input['purchase_statuses'] ) && is_array( $input['purchase_statuses'] ) ? array_map( 'sanitize_key', array_filter( $input['purchase_statuses'], 'is_scalar' ) ) : array();
 		$out['purchase_statuses'] = array_values( array_intersect( $statuses, $known ) );
 		if ( ! empty( $out['ev_purchase'] ) && array() === $out['purchase_statuses'] ) {
 			self::settings_error( 'statuses', __( 'No order status counts as a purchase, so no purchase event is sent.', 'mouseplayer-for-woocommerce' ), 'warning' );
@@ -797,7 +820,7 @@ class MousePlayer_WC_Settings {
 
 		$paths = array();
 		$bad   = 0;
-		$raw   = isset( $input['exclude_paths'] ) ? sanitize_textarea_field( (string) $input['exclude_paths'] ) : '';
+		$raw   = sanitize_textarea_field( self::input_text( $input, 'exclude_paths' ) );
 		foreach ( preg_split( '/\r\n|\r|\n/', $raw ) as $path_line ) {
 			$path_line = trim( $path_line );
 			if ( '' === $path_line ) {
@@ -814,20 +837,20 @@ class MousePlayer_WC_Settings {
 			self::settings_error( 'paths', __( 'Some excluded paths were left out: each line must start with a slash and contain no spaces, ? or #.', 'mouseplayer-for-woocommerce' ), 'warning' );
 		}
 
-		$retention             = isset( $input['link_retention'] ) ? absint( $input['link_retention'] ) : 90;
+		$retention             = absint( self::input_text( $input, 'link_retention' ) );
 		$out['link_retention'] = min( 3650, max( 1, $retention ? $retention : 90 ) );
 
-		$until = isset( $input['record_until'] ) ? sanitize_text_field( (string) $input['record_until'] ) : '';
+		$until = trim( sanitize_text_field( self::input_text( $input, 'record_until' ) ) );
 		if ( '' === $until || ( preg_match( '/^(\d{4})-(\d{2})-(\d{2})$/', $until, $m ) && checkdate( (int) $m[2], (int) $m[3], (int) $m[1] ) ) ) {
 			$out['record_until'] = $until;
 		} else {
 			self::settings_error( 'until', __( 'The end date of the recording is not a valid date. The previous value was kept.', 'mouseplayer-for-woocommerce' ) );
 		}
 
-		$types                     = isset( $input['exclude_post_types'] ) && is_array( $input['exclude_post_types'] ) ? array_map( 'sanitize_key', $input['exclude_post_types'] ) : array();
+		$types                     = isset( $input['exclude_post_types'] ) && is_array( $input['exclude_post_types'] ) ? array_map( 'sanitize_key', array_filter( $input['exclude_post_types'], 'is_scalar' ) ) : array();
 		$out['exclude_post_types'] = array_values( array_intersect( $types, array_keys( MousePlayer_WC_Rules::post_types() ) ) );
 
-		$cats = isset( $input['exclude_product_cats'] ) && is_array( $input['exclude_product_cats'] ) ? array_filter( array_map( 'absint', $input['exclude_product_cats'] ) ) : array();
+		$cats = isset( $input['exclude_product_cats'] ) && is_array( $input['exclude_product_cats'] ) ? array_filter( array_map( 'absint', array_filter( $input['exclude_product_cats'], 'is_scalar' ) ) ) : array();
 		$ok   = array();
 		foreach ( $cats as $cat ) {
 			if ( term_exists( (int) $cat, 'product_cat' ) ) {
@@ -838,7 +861,7 @@ class MousePlayer_WC_Settings {
 
 		$selectors = array();
 		$rejected  = 0;
-		$raw_sel   = isset( $input['mask_selectors'] ) ? sanitize_textarea_field( (string) $input['mask_selectors'] ) : '';
+		$raw_sel   = sanitize_textarea_field( self::input_text( $input, 'mask_selectors' ) );
 		foreach ( preg_split( '/\r\n|\r|\n/', $raw_sel ) as $sel_line ) {
 			$sel_line = trim( $sel_line );
 			if ( '' === $sel_line ) {
@@ -861,7 +884,7 @@ class MousePlayer_WC_Settings {
 			$out['send_search_term'] = 0;
 		}
 
-		$token = isset( $input['verify_token'] ) ? trim( sanitize_text_field( (string) $input['verify_token'] ) ) : '';
+		$token = trim( sanitize_text_field( self::input_text( $input, 'verify_token' ) ) );
 		if ( '' === $token || preg_match( '/^mp-verify-[a-f0-9]{32}$/', $token ) ) {
 			$out['verify_token'] = $token;
 		} else {
@@ -912,43 +935,43 @@ class MousePlayer_WC_Settings {
 		$cmps = mouseplayer_wc_cmps();
 
 		if ( '' === (string) $s['channel_id'] ) {
-			$rows[] = array( 'error', __( 'Connection', 'mouseplayer-for-woocommerce' ), __( 'No Channel ID yet. Copy it from your MousePlayer project (Project > Code).', 'mouseplayer-for-woocommerce' ) );
+			$rows[] = array( 'error', __( 'Connection', 'mouseplayer-for-woocommerce' ), __( 'No Channel ID yet. Copy it from your MousePlayer project (Project > Code).', 'mouseplayer-for-woocommerce' ), 'connection' );
 		} elseif ( empty( $s['enabled'] ) ) {
-			$rows[] = array( 'warning', __( 'Connection', 'mouseplayer-for-woocommerce' ), __( 'Channel ID saved, tracking is switched off. No visitor data is sent to MousePlayer.', 'mouseplayer-for-woocommerce' ) );
+			$rows[] = array( 'warning', __( 'Connection', 'mouseplayer-for-woocommerce' ), __( 'Channel ID saved, tracking is switched off. No visitor data is sent to MousePlayer.', 'mouseplayer-for-woocommerce' ), 'connection' );
 		} else {
 			/* translators: 1: Channel ID, 2: host name. */
 			$text   = sprintf( __( 'Tracking is on for channel %1$s via %2$s.', 'mouseplayer-for-woocommerce' ), $s['channel_id'], MousePlayer_WC_Connection::HOST );
-			$rows[] = array( 'ok', __( 'Connection', 'mouseplayer-for-woocommerce' ), $text );
+			$rows[] = array( 'ok', __( 'Connection', 'mouseplayer-for-woocommerce' ), $text, 'connection' );
 		}
 
 		if ( 'cmp_block' === $s['consent_mode'] ) {
 			if ( isset( $cmps[ $s['consent_cmp'] ] ) ) {
 				/* translators: %s: name of the consent tool. */
 				$text   = sprintf( __( 'The snippet is blocked until %s reports consent.', 'mouseplayer-for-woocommerce' ), $cmps[ $s['consent_cmp'] ]['name'] );
-				$rows[] = array( 'ok', __( 'Consent', 'mouseplayer-for-woocommerce' ), $text );
+				$rows[] = array( 'ok', __( 'Consent', 'mouseplayer-for-woocommerce' ), $text, 'consent' );
 			} else {
-				$rows[] = array( 'warning', __( 'Consent', 'mouseplayer-for-woocommerce' ), __( 'No consent tool chosen. The snippet waits for a consent signal, but is not blocked.', 'mouseplayer-for-woocommerce' ) );
+				$rows[] = array( 'warning', __( 'Consent', 'mouseplayer-for-woocommerce' ), __( 'No consent tool chosen. The snippet waits for a consent signal, but is not blocked.', 'mouseplayer-for-woocommerce' ), 'consent' );
 			}
 		} elseif ( 'wp_consent_api' === $s['consent_mode'] ) {
 			if ( function_exists( 'wp_has_consent' ) && function_exists( 'wp_get_consent_type' ) && ! wp_get_consent_type() ) {
-				$rows[] = array( 'warning', __( 'Consent', 'mouseplayer-for-woocommerce' ), __( 'The WP Consent API is active, but no consent plugin sets a consent type. Until one does, nothing is recorded.', 'mouseplayer-for-woocommerce' ) );
+				$rows[] = array( 'warning', __( 'Consent', 'mouseplayer-for-woocommerce' ), __( 'The WP Consent API is active, but no consent plugin sets a consent type. Until one does, nothing is recorded.', 'mouseplayer-for-woocommerce' ), 'consent' );
 			} elseif ( function_exists( 'wp_has_consent' ) ) {
-				$rows[] = array( 'ok', __( 'Consent', 'mouseplayer-for-woocommerce' ), __( 'Recording follows the statistics category of the WP Consent API.', 'mouseplayer-for-woocommerce' ) );
+				$rows[] = array( 'ok', __( 'Consent', 'mouseplayer-for-woocommerce' ), __( 'Recording follows the statistics category of the WP Consent API.', 'mouseplayer-for-woocommerce' ), 'consent' );
 			} else {
-				$rows[] = array( 'error', __( 'Consent', 'mouseplayer-for-woocommerce' ), __( 'The WP Consent API plugin is not active. Without it nothing is recorded. Install it or choose another consent option.', 'mouseplayer-for-woocommerce' ) );
+				$rows[] = array( 'error', __( 'Consent', 'mouseplayer-for-woocommerce' ), __( 'The WP Consent API plugin is not active. Without it nothing is recorded. Install it or choose another consent option.', 'mouseplayer-for-woocommerce' ), 'consent' );
 			}
 		} else {
-			$rows[] = array( 'info', __( 'Consent', 'mouseplayer-for-woocommerce' ), __( 'Automatic detection. Recording starts when a supported consent tool or your own banner reports consent.', 'mouseplayer-for-woocommerce' ) );
+			$rows[] = array( 'info', __( 'Consent', 'mouseplayer-for-woocommerce' ), __( 'Automatic detection. Recording starts when a supported consent tool or your own banner reports consent.', 'mouseplayer-for-woocommerce' ), 'consent' );
 		}
 
 		if ( mouseplayer_wc_is_excluded_user( $s ) ) {
-			$rows[] = array( 'info', __( 'Your visits', 'mouseplayer-for-woocommerce' ), __( 'Your role is excluded, so your own visits are not recorded. Test in a private window without logging in.', 'mouseplayer-for-woocommerce' ) );
+			$rows[] = array( 'info', __( 'Your visits', 'mouseplayer-for-woocommerce' ), __( 'Your role is excluded, so your own visits are not recorded. Test in a private window without logging in.', 'mouseplayer-for-woocommerce' ), 'own' );
 		}
 
 		if ( ! empty( $s['mask_checkout'] ) ) {
-			$rows[] = array( 'ok', __( 'Privacy', 'mouseplayer-for-woocommerce' ), __( 'Checkout, order confirmation and account pages are masked.', 'mouseplayer-for-woocommerce' ) );
+			$rows[] = array( 'ok', __( 'Privacy', 'mouseplayer-for-woocommerce' ), __( 'Checkout, order confirmation and account pages are masked.', 'mouseplayer-for-woocommerce' ), 'privacy' );
 		} else {
-			$rows[] = array( 'warning', __( 'Privacy', 'mouseplayer-for-woocommerce' ), __( 'Checkout and account pages are not masked. Names and addresses shown on these pages become part of the recording.', 'mouseplayer-for-woocommerce' ) );
+			$rows[] = array( 'warning', __( 'Privacy', 'mouseplayer-for-woocommerce' ), __( 'Checkout and account pages are not masked. Names and addresses shown on these pages become part of the recording.', 'mouseplayer-for-woocommerce' ), 'privacy' );
 		}
 
 		return $rows;
@@ -1047,7 +1070,7 @@ class MousePlayer_WC_Settings {
 				<?php foreach ( $sections as $section ) : ?>
 					<a href="#<?php echo esc_attr( str_replace( '_', '-', $section['id'] ) ); ?>"><span class="dashicons dashicons-<?php echo esc_attr( $icons[ $section['id'] ] ?? 'admin-generic' ); ?>" aria-hidden="true"></span><?php echo esc_html( $section['title'] ); ?></a>
 				<?php endforeach; ?>
-				<span class="mouseplayer-wc-search"><label class="screen-reader-text" for="mouseplayer-wc-search"><?php esc_html_e( 'Search settings', 'mouseplayer-for-woocommerce' ); ?></label><span class="dashicons dashicons-search" aria-hidden="true"></span><input type="search" id="mouseplayer-wc-search" placeholder="<?php esc_attr_e( 'Search settings', 'mouseplayer-for-woocommerce' ); ?>" autocomplete="off" aria-describedby="mouseplayer-wc-search-result" /><span id="mouseplayer-wc-search-result" class="screen-reader-text" aria-live="polite"></span></span>
+				<span class="mouseplayer-wc-search"><label class="screen-reader-text" for="mouseplayer-wc-search"><?php esc_html_e( 'Search settings', 'mouseplayer-for-woocommerce' ); ?></label><span class="dashicons dashicons-search" aria-hidden="true"></span><input type="search" id="mouseplayer-wc-search" placeholder="<?php esc_attr_e( 'Search settings', 'mouseplayer-for-woocommerce' ); ?>" autocomplete="off" aria-describedby="mouseplayer-wc-search-result" aria-keyshortcuts="/" title="<?php esc_attr_e( 'Shortcut: /', 'mouseplayer-for-woocommerce' ); ?>" /><span id="mouseplayer-wc-search-result" class="screen-reader-text" aria-live="polite"></span></span>
 			</nav>
 
 			<?php $this->steps( $s ); ?>
@@ -1057,15 +1080,16 @@ class MousePlayer_WC_Settings {
 				<div class="mouseplayer-wc-tiles">
 					<?php
 					foreach ( $rows as $row ) {
-						if ( __( 'Your visits', 'mouseplayer-for-woocommerce' ) === $row[1] ) {
+						$row_key = isset( $row[3] ) ? $row[3] : '';
+						if ( 'own' === $row_key ) {
 							continue;
 						}
 						$status = $row[0];
-						if ( __( 'Connection', 'mouseplayer-for-woocommerce' ) === $row[1] ) {
+						if ( 'connection' === $row_key ) {
 							// The tile shows the worse of the saved setup and the last connection check.
 							$status = self::worse_status( $status, $check );
 						}
-						self::tile( $status, $row[1], self::tile_word( $status ), __( 'Connection', 'mouseplayer-for-woocommerce' ) === $row[1] ? 'connection' : '' );
+						self::tile( $status, $row[1], self::tile_word( $status ), 'connection' === $row_key ? 'connection' : '' );
 					}
 					/* translators: 1: number of funnel steps switched on, 2: number of funnel steps. */
 					$events_value = sprintf( __( '%1$d of %2$d', 'mouseplayer-for-woocommerce' ), $events, 6 );
@@ -1082,8 +1106,11 @@ class MousePlayer_WC_Settings {
 				<div id="mouseplayer-wc-check-result" aria-live="polite"><?php self::check_result( $check ); ?></div>
 				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="mouseplayer-wc-check-form">
 					<input type="hidden" name="action" value="mouseplayer_wc_check" />
-					<?php wp_nonce_field( 'mouseplayer_wc_check' ); ?>
-					<?php submit_button( __( 'Check connection', 'mouseplayer-for-woocommerce' ), 'secondary', 'submit', false, '' === (string) $s['channel_id'] ? array( 'disabled' => 'disabled' ) : array( 'data-busy' => __( 'Checking…', 'mouseplayer-for-woocommerce' ) ) ); ?>
+					<?php self::nonce_field( 'mouseplayer_wc_check' ); ?>
+					<?php submit_button( __( 'Check connection', 'mouseplayer-for-woocommerce' ), 'secondary', 'mouseplayer_wc_check_button', false, '' === (string) $s['channel_id'] ? array( 'disabled' => 'disabled' ) : array( 'data-busy' => __( 'Checking…', 'mouseplayer-for-woocommerce' ) ) ); ?>
+					<?php if ( '' === (string) $s['channel_id'] ) : ?>
+						<span class="mouseplayer-wc-field-check is-bad"><?php esc_html_e( 'Save a Channel ID first.', 'mouseplayer-for-woocommerce' ); ?></span>
+					<?php endif; ?>
 					<span class="description"><?php esc_html_e( 'Only on click: your server asks MousePlayer whether the tracking script is reachable and, with an API key, sends the key and the Channel ID to ask whether the project receives recordings. No visitor data is sent.', 'mouseplayer-for-woocommerce' ); ?></span>
 				</form>
 				<?php MousePlayer_WC_Replay::recordings_box( $s ); ?>
@@ -1117,7 +1144,7 @@ class MousePlayer_WC_Settings {
 					</section>
 				<?php endforeach; ?>
 				<div class="mouseplayer-wc-savebar">
-					<?php submit_button( null, 'primary', 'submit', false, array( 'aria-keyshortcuts' => 'Control+S' ) ); ?>
+					<?php submit_button( null, 'primary', 'submit', false, array( 'aria-keyshortcuts' => 'Control+S Meta+S' ) ); ?>
 					<span class="description mouseplayer-wc-savestate" aria-live="polite"><?php esc_html_e( 'Changes take effect on the shop pages after saving.', 'mouseplayer-for-woocommerce' ); ?></span>
 				</div>
 			</form>
@@ -1164,10 +1191,11 @@ class MousePlayer_WC_Settings {
 		echo '<div class="mouseplayer-wc-hero-text">';
 		echo '<div class="mouseplayer-wc-head"><h1>' . esc_html__( 'MousePlayer for WooCommerce', 'mouseplayer-for-woocommerce' ) . '</h1>';
 		echo '<span class="mouseplayer-wc-pill mouseplayer-wc-pill-' . esc_attr( $overall[0] ) . '"><span class="dashicons dashicons-' . esc_attr( $overall[1] ) . '" aria-hidden="true"></span>' . esc_html( $overall[2] ) . '</span>';
-		echo '<span class="mouseplayer-wc-version">' . esc_html( MOUSEPLAYER_WC_VERSION ) . '</span></div>';
+		/* translators: %s: version number of the plugin. */
+		echo '<span class="mouseplayer-wc-version" title="' . esc_attr( sprintf( __( 'Version %s', 'mouseplayer-for-woocommerce' ), MOUSEPLAYER_WC_VERSION ) ) . '"><span class="screen-reader-text">' . esc_html__( 'Version', 'mouseplayer-for-woocommerce' ) . ' </span>' . esc_html( MOUSEPLAYER_WC_VERSION ) . '</span></div>';
 		echo '<p class="mouseplayer-wc-lead">' . esc_html__( 'Session replay, heatmaps and the ecommerce funnel for this shop. MousePlayer is an external service. When tracking is switched on, every shop page loads the MousePlayer script from mouseplayer.com – with the blocking consent option only after consent, otherwise with the page, which transmits the IP address and browser information of the visitor. Recordings and shop events are sent only after the visitor has consented.', 'mouseplayer-for-woocommerce' ) . ' ';
-		echo '<a href="' . esc_url( mouseplayer_wc_site_url( '/en/company/privacy-policy' ) ) . '" target="_blank" rel="noopener">' . esc_html__( 'Privacy policy', 'mouseplayer-for-woocommerce' ) . '</a> &middot; ';
-		echo '<a href="' . esc_url( mouseplayer_wc_site_url( '/en/company/terms-of-service' ) ) . '" target="_blank" rel="noopener">' . esc_html__( 'Terms of service', 'mouseplayer-for-woocommerce' ) . '</a></p>';
+		echo wp_kses_post( mouseplayer_wc_ext_link( mouseplayer_wc_site_url( '/en/company/privacy-policy' ), __( 'Privacy policy', 'mouseplayer-for-woocommerce' ) ) ) . ' &middot; ';
+		echo wp_kses_post( mouseplayer_wc_ext_link( mouseplayer_wc_site_url( '/en/company/terms-of-service' ), __( 'Terms of service', 'mouseplayer-for-woocommerce' ) ) ) . '</p>';
 		echo '</div>';
 
 		// A short visit replayed: a cursor moves over a product, clicks "add to cart" and goes to the checkout,
@@ -1286,18 +1314,34 @@ class MousePlayer_WC_Settings {
 			echo '<p class="mouseplayer-wc-empty"><span class="dashicons dashicons-backup" aria-hidden="true"></span>' . esc_html__( 'No changes saved yet. From now on every save is listed here with time, user and the changed settings.', 'mouseplayer-for-woocommerce' ) . '</p>';
 		} else {
 			echo '<ol class="mouseplayer-wc-log">';
+			$after  = $s;
+			$labels = self::key_labels();
 			foreach ( array_slice( $log, 0, 10 ) as $entry ) {
 				$uid = isset( $entry['user'] ) ? (int) $entry['user'] : 0;
 				if ( ! isset( $users[ $uid ] ) ) {
 					$user          = $uid ? get_userdata( $uid ) : false;
 					$users[ $uid ] = $user ? $user->display_name : ( ! empty( $entry['cli'] ) ? 'WP-CLI' : __( 'System', 'mouseplayer-for-woocommerce' ) );
 				}
+				$keys   = isset( $entry['keys'] ) ? (array) $entry['keys'] : array();
+				$before = isset( $entry['before'] ) && is_array( $entry['before'] ) ? $entry['before'] : array();
+				$stamp  = wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), (int) $entry['time'] );
 				/* translators: %s: time span such as "40 mins". */
-				echo '<li><time datetime="' . esc_attr( gmdate( 'c', (int) $entry['time'] ) ) . '">' . esc_html( sprintf( __( '%s ago', 'mouseplayer-for-woocommerce' ), human_time_diff( (int) $entry['time'] ) ) ) . '</time> <strong>' . esc_html( $users[ $uid ] ) . '</strong> <span>' . esc_html( self::labels_of( isset( $entry['keys'] ) ? (array) $entry['keys'] : array() ) ) . '</span></li>';
+				echo '<li><time datetime="' . esc_attr( gmdate( 'c', (int) $entry['time'] ) ) . '" title="' . esc_attr( (string) $stamp ) . '">' . esc_html( sprintf( __( '%s ago', 'mouseplayer-for-woocommerce' ), human_time_diff( (int) $entry['time'] ) ) ) . '</time> <strong>' . esc_html( $users[ $uid ] ) . '</strong> ';
+				echo '<details class="mouseplayer-wc-log-details"><summary>' . esc_html( self::labels_of( $keys ) ) . '</summary><ul>';
+				foreach ( $keys as $key ) {
+					if ( ! is_string( $key ) || ! array_key_exists( $key, $before ) ) {
+						continue;
+					}
+					$new = array_key_exists( $key, $after ) ? $after[ $key ] : '';
+					echo '<li><span class="mouseplayer-wc-log-key">' . esc_html( isset( $labels[ $key ] ) ? $labels[ $key ] : $key ) . '</span> <del>' . esc_html( self::value_text( $before[ $key ], $key ) ) . '</del> <span aria-hidden="true">&rarr;</span><span class="screen-reader-text">' . esc_html__( 'changed to', 'mouseplayer-for-woocommerce' ) . '</span> <ins>' . esc_html( self::value_text( $new, $key ) ) . '</ins></li>';
+				}
+				echo '</ul></details></li>';
+				// The settings before this save are the settings after the next older one.
+				$after = $before ? $before : $after;
 			}
 			echo '</ol>';
 			echo '<form method="post" action="' . esc_url( $post ) . '" data-confirm="' . esc_attr__( 'Restore the settings from before the last save?', 'mouseplayer-for-woocommerce' ) . '" data-confirm-button="' . esc_attr__( 'Undo', 'mouseplayer-for-woocommerce' ) . '"><input type="hidden" name="action" value="mouseplayer_wc_undo" />';
-			wp_nonce_field( 'mouseplayer_wc_undo' );
+			self::nonce_field( 'mouseplayer_wc_undo' );
 			echo '<button type="submit" class="button"><span class="dashicons dashicons-undo" aria-hidden="true"></span>' . esc_html__( 'Undo the last save', 'mouseplayer-for-woocommerce' ) . '</button></form>';
 		}
 		echo '</div>';
@@ -1333,15 +1377,17 @@ class MousePlayer_WC_Settings {
 		echo '<div class="mouseplayer-wc-tool"><h3>' . esc_html__( 'Import', 'mouseplayer-for-woocommerce' ) . '</h3><p>' . esc_html__( 'Paste an exported JSON file. Settings that are not in it keep their current value; the API key stays as it is.', 'mouseplayer-for-woocommerce' ) . '</p>';
 		echo '<form method="post" action="' . esc_url( $post ) . '" class="mouseplayer-wc-import" data-confirm="' . esc_attr__( 'Replace the current settings with the pasted ones?', 'mouseplayer-for-woocommerce' ) . '" data-confirm-button="' . esc_attr__( 'Import', 'mouseplayer-for-woocommerce' ) . '">';
 		echo '<input type="hidden" name="action" value="mouseplayer_wc_import" />';
-		wp_nonce_field( 'mouseplayer_wc_import' );
+		self::nonce_field( 'mouseplayer_wc_import' );
 		echo '<label class="screen-reader-text" for="mouseplayer-wc-import-json">' . esc_html__( 'Exported settings (JSON)', 'mouseplayer-for-woocommerce' ) . '</label>';
 		echo '<textarea class="large-text code" id="mouseplayer-wc-import-json" name="mouseplayer_wc_json" rows="3" spellcheck="false" placeholder="{ &quot;plugin&quot;: &quot;mouseplayer-for-woocommerce&quot;, … }" required></textarea>';
+		// Read in this browser only: admin.js puts the content of the file into the field above.
+		echo '<p class="mouseplayer-wc-import-file" hidden><label for="mouseplayer-wc-import-file">' . esc_html__( 'Or read an exported file:', 'mouseplayer-for-woocommerce' ) . '</label> <input type="file" id="mouseplayer-wc-import-file" accept=".json,application/json" /></p>';
 		echo '<button type="submit" class="button"><span class="dashicons dashicons-upload" aria-hidden="true"></span>' . esc_html__( 'Import settings', 'mouseplayer-for-woocommerce' ) . '</button></form></div>';
 
 		echo '<div class="mouseplayer-wc-tool"><h3>' . esc_html__( 'Reset', 'mouseplayer-for-woocommerce' ) . '</h3><p>' . esc_html__( 'Back to the defaults: tracking off, Channel ID, API key and the last connection check removed.', 'mouseplayer-for-woocommerce' ) . '</p>';
 		echo '<form method="post" action="' . esc_url( $post ) . '" class="mouseplayer-wc-reset" data-confirm="' . esc_attr__( 'Reset all settings of MousePlayer for WooCommerce? Tracking stops until you set it up again.', 'mouseplayer-for-woocommerce' ) . '" data-confirm-button="' . esc_attr__( 'Reset', 'mouseplayer-for-woocommerce' ) . '" data-danger="1">';
 		echo '<input type="hidden" name="action" value="mouseplayer_wc_reset" />';
-		wp_nonce_field( 'mouseplayer_wc_reset' );
+		self::nonce_field( 'mouseplayer_wc_reset' );
 		echo '<button type="submit" class="button mouseplayer-wc-danger"><span class="dashicons dashicons-image-rotate" aria-hidden="true"></span>' . esc_html__( 'Reset settings', 'mouseplayer-for-woocommerce' ) . '</button></form></div>';
 
 		echo '</div></div>';
@@ -1389,7 +1435,8 @@ class MousePlayer_WC_Settings {
 		if ( defined( 'CYBOT_COOKIEBOT_VERSION' ) || class_exists( 'Cybot\\Cookiebot\\Lib\\Cookiebot_WP' ) ) {
 			$found[] = array( 'Cookiebot', 'cmp_block', 'cookiebot' );
 		}
-		if ( defined( 'CLI_VERSION' ) || defined( 'CKY_APP_VERSION' ) ) {
+		// CookieYes: CLI_VERSION alone is too generic a name, so the class of the old plugin is checked as well.
+		if ( ( defined( 'CLI_VERSION' ) && class_exists( 'Cookie_Law_Info' ) ) || defined( 'CKY_APP_VERSION' ) ) {
 			$found[] = array( 'CookieYes', 'wp_consent_api', '' );
 		}
 		if ( defined( 'RCB_VERSION' ) ) {
@@ -1404,7 +1451,7 @@ class MousePlayer_WC_Settings {
 	 * @return array Key => label.
 	 */
 	public static function key_labels() {
-		return array(
+		$labels = array(
 			'enabled'              => __( 'Tracking', 'mouseplayer-for-woocommerce' ),
 			'channel_id'           => __( 'Channel ID', 'mouseplayer-for-woocommerce' ),
 			'consent_mode'         => __( 'How consent is given', 'mouseplayer-for-woocommerce' ),
@@ -1452,6 +1499,82 @@ class MousePlayer_WC_Settings {
 			'mask_selectors'       => __( 'Masked selectors', 'mouseplayer-for-woocommerce' ),
 			'daily_check'          => __( 'Daily check', 'mouseplayer-for-woocommerce' ),
 		);
+		// Event switches carry the technical event name; say that it is an event, so "search" is not read as the settings search.
+		foreach ( $labels as $key => $label ) {
+			if ( 0 === strpos( $key, 'ev_' ) && preg_match( '/^[a-z_]+$/', $label ) ) {
+				/* translators: %s: technical name of a shop event, for example view_cart. */
+				$labels[ $key ] = sprintf( __( 'Event %s', 'mouseplayer-for-woocommerce' ), $label );
+			}
+		}
+		return $labels;
+	}
+
+	/**
+	 * Nonce field of a form of this page. Like wp_nonce_field(), but without id="_wpnonce", because the page has
+	 * several forms and an ID may appear only once. The handlers redirect to a fixed address, so no referer field.
+	 *
+	 * @param string $action Nonce action.
+	 */
+	public static function nonce_field( $action ) {
+		echo '<input type="hidden" name="_wpnonce" value="' . esc_attr( wp_create_nonce( $action ) ) . '" />';
+	}
+
+	/**
+	 * A setting value as short text for the change log.
+	 *
+	 * @param mixed  $value Value.
+	 * @param string $key   Setting key.
+	 * @return string
+	 */
+	public static function value_text( $value, $key = '' ) {
+		if ( 'link_retention' === $key ) {
+			/* translators: %s: number of days. */
+			return sprintf( _n( '%s day', '%s days', (int) $value, 'mouseplayer-for-woocommerce' ), number_format_i18n( (int) $value ) );
+		}
+		if ( is_array( $value ) ) {
+			$value = implode( ', ', array_map( 'strval', array_filter( $value, 'is_scalar' ) ) );
+			return '' === $value ? __( 'none', 'mouseplayer-for-woocommerce' ) : self::shorten( $value );
+		}
+		if ( is_int( $value ) || is_bool( $value ) || '0' === $value || '1' === $value ) {
+			return (int) $value ? __( 'on', 'mouseplayer-for-woocommerce' ) : __( 'off', 'mouseplayer-for-woocommerce' );
+		}
+		$value = str_replace( array( "\r\n", "\n" ), ', ', (string) $value );
+		return '' === $value ? __( 'empty', 'mouseplayer-for-woocommerce' ) : self::shorten( $value );
+	}
+
+	/**
+	 * Cut a text after 60 characters (multibyte safe).
+	 *
+	 * @param string $text Text.
+	 * @return string
+	 */
+	private static function shorten( $text ) {
+		return mb_strlen( $text ) > 60 ? mb_substr( $text, 0, 59 ) . '…' : $text;
+	}
+
+	/**
+	 * Texts of the search result for 0 to 80 hits, so that admin.js uses the plural forms of every language.
+	 *
+	 * @return string[]
+	 */
+	public static function found_texts() {
+		$out = array();
+		for ( $n = 0; $n <= 80; $n++ ) {
+			/* translators: %s: number of settings rows that match the search. */
+			$out[] = sprintf( _n( '%s setting found', '%s settings found', $n, 'mouseplayer-for-woocommerce' ), number_format_i18n( $n ) );
+		}
+		return $out;
+	}
+
+	/**
+	 * A text value of the submitted form, or '' (arrays and other types are ignored).
+	 *
+	 * @param array  $input Submitted values.
+	 * @param string $key   Key.
+	 * @return string Raw, unslashed by the Settings API; sanitized by the caller.
+	 */
+	private static function input_text( $input, $key ) {
+		return isset( $input[ $key ] ) && is_scalar( $input[ $key ] ) ? (string) $input[ $key ] : '';
 	}
 
 	/**
@@ -1491,7 +1614,7 @@ class MousePlayer_WC_Settings {
 				echo ' data-confirm="' . esc_attr( $question ) . '" data-confirm-button="' . esc_attr__( 'Apply', 'mouseplayer-for-woocommerce' ) . '"';
 			}
 			echo '><input type="hidden" name="action" value="mouseplayer_wc_preset" /><input type="hidden" name="preset" value="' . esc_attr( $key ) . '" />';
-			wp_nonce_field( 'mouseplayer_wc_preset' );
+			self::nonce_field( 'mouseplayer_wc_preset' );
 			echo '<span class="dashicons dashicons-' . esc_attr( $preset['icon'] ) . '" aria-hidden="true"></span><h3>' . esc_html( $preset['title'] ) . '</h3><p>' . esc_html( $preset['text'] ) . '</p>';
 			if ( $changes ) {
 				/* translators: %d: number of settings. */

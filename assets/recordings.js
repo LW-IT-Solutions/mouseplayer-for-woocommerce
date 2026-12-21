@@ -18,6 +18,7 @@
 		var label = button.textContent;
 		button.disabled = true;
 		button.setAttribute( 'aria-busy', 'true' );
+		out.setAttribute( 'aria-busy', 'true' );
 		button.textContent = button.getAttribute( 'data-busy' ) || label;
 		var body = new w.FormData();
 		body.append( 'action', 'mouseplayer_wc_recordings' );
@@ -27,10 +28,21 @@
 				return r.json();
 			} )
 			.then( function ( json ) {
-				out.innerHTML = json && json.success && json.data ? json.data.html : '';
+				if ( ! json || ! json.success || ! json.data ) {
+					throw new Error( 'recordings' );
+				}
+				// The list is built and escaped by the server of the shop (MousePlayer_WC_Replay::recordings_html).
+				out.innerHTML = json.data.html;
 			} )
-			.catch( function () {} )
+			.catch( function () {
+				var p = d.createElement( 'p' );
+				p.className = 'mouseplayer-wc-rec-error';
+				p.textContent = button.getAttribute( 'data-failed' ) || '';
+				out.innerHTML = '';
+				out.appendChild( p );
+			} )
 			.then( function () {
+				out.removeAttribute( 'aria-busy' );
 				button.disabled = false;
 				button.removeAttribute( 'aria-busy' );
 				button.textContent = label;
