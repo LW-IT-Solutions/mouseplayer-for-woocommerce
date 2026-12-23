@@ -13,7 +13,7 @@
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:       mouseplayer-for-woocommerce
  * WC requires at least: 9.0
- * WC tested up to:      11.3
+ * WC tested up to:      11.4
  *
  * @package MousePlayer_For_WooCommerce
  */

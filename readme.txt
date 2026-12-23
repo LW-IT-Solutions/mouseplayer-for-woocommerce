@@ -171,7 +171,7 @@ Use MousePlayer > Inspect this page in the admin bar for a dry run, or switch on
 
 = 1.5.0 =
 * Change log: each save can be opened and shows the old and the new value of every changed setting. A reset is logged, so "Undo the last save" brings the settings back (the API key is not kept).
-* Masking preview: also lists reviewer names, typing in search fields and the number of own CSS selectors, and follows these fields.
+* Masking preview: also lists reviewer names, typing in search fields and the number of your own CSS selectors, and follows these fields.
 * Import: an exported file can be read in the browser (nothing is uploaded); empty input and invalid JSON get their own message.
 * Settings page: setup steps lead to the first field of their section, "/" moves to the settings search, the search result uses the plural forms of every language, unsaved changes are marked in the browser tab, the connection check explains why it is not available without a Channel ID, event switches are named "Event …" in the change log and the save bar, the section bar no longer lets text shine through.
 * Accessibility: descriptions are linked with their fields, links that open in a new tab say so to screen readers, unique IDs for the buttons and security fields of the page, Cmd+S named next to Ctrl+S, the setup score of the dashboard widget is read as a sentence, the version is labelled.

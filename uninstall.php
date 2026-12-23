@@ -13,57 +13,53 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 }
 
 /**
- * Remove the "purchase reported" mark from orders, through the WooCommerce API so that it works with
- * order tables (HPOS) and with posts. Without WooCommerce the mark is removed from the post meta and, if they
- * exist, the WooCommerce order tables.
+ * Remove the marks and recording links from orders: first through the WooCommerce API, which also refreshes its
+ * order cache, then directly in the post meta and, if they exist, the WooCommerce order tables (HPOS). The second
+ * step also covers older orders and an uninstall without WooCommerce.
  */
 function mouseplayer_wc_uninstall_order_marks() {
+	global $wpdb;
 	$keys = array( '_mouseplayer_wc_reported', '_mouseplayer_wc_session', '_mouseplayer_wc_session_time' );
-	if ( ! function_exists( 'wc_get_orders' ) ) {
-		// WooCommerce is not loaded: remove the marks from its order tables (HPOS) directly, if they exist.
-		global $wpdb;
-		$table = $wpdb->prefix . 'wc_orders_meta';
-		$hpos  = $table === $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- one-time check on uninstall.
-		foreach ( $keys as $key ) {
-			delete_post_meta_by_key( $key );
-			if ( $hpos ) {
-				$wpdb->delete( $table, array( 'meta_key' => $key ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.SlowDBQuery -- uninstall without WooCommerce, no API available.
+	if ( function_exists( 'wc_get_orders' ) ) {
+		// Nearly all marks are on orders created since the plugin was activated; walk those in pages.
+		$since = (int) get_option( 'mouseplayer_wc_since', 0 );
+		for ( $page = 1; $page <= 500; $page++ ) {
+			$args = array(
+				'limit'   => 200,
+				'page'    => $page,
+				'type'    => 'shop_order',
+				'orderby' => 'ID',
+				'order'   => 'ASC',
+			);
+			if ( $since > 0 ) {
+				$args['date_created'] = '>=' . ( $since - DAY_IN_SECONDS );
 			}
-		}
-		return;
-	}
-	// Marks exist only on orders created since the plugin was activated; walk those in pages.
-	$since = (int) get_option( 'mouseplayer_wc_since', 0 );
-	for ( $page = 1; $page <= 500; $page++ ) {
-		$args = array(
-			'limit'   => 200,
-			'page'    => $page,
-			'type'    => 'shop_order',
-			'orderby' => 'ID',
-			'order'   => 'ASC',
-		);
-		if ( $since > 0 ) {
-			$args['date_created'] = '>=' . ( $since - DAY_IN_SECONDS );
-		}
-		$orders = wc_get_orders( $args );
-		if ( empty( $orders ) ) {
-			break;
-		}
-		foreach ( $orders as $order ) {
-			$changed = false;
-			foreach ( $keys as $key ) {
-				if ( $order->get_meta( $key ) ) {
-					$order->delete_meta_data( $key );
-					$changed = true;
+			$orders = wc_get_orders( $args );
+			if ( empty( $orders ) ) {
+				break;
+			}
+			foreach ( $orders as $order ) {
+				$changed = false;
+				foreach ( $keys as $key ) {
+					if ( $order->get_meta( $key ) ) {
+						$order->delete_meta_data( $key );
+						$changed = true;
+					}
+				}
+				if ( $changed ) {
+					$order->save_meta_data();
 				}
 			}
-			if ( $changed ) {
-				$order->save_meta_data();
-			}
 		}
 	}
+	// An older order is marked too when its confirmation page is opened again after the activation.
+	$table = $wpdb->prefix . 'wc_orders_meta';
+	$hpos  = $table === $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- one-time check on uninstall.
 	foreach ( $keys as $key ) {
 		delete_post_meta_by_key( $key );
+		if ( $hpos ) {
+			$wpdb->delete( $table, array( 'meta_key' => $key ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.SlowDBQuery -- one-time clean-up on uninstall, no API to delete order meta by key.
+		}
 	}
 }
 
